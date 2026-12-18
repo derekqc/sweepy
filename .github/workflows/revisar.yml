@@ -1,0 +1,24 @@
+name: Revisar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Formato
+        run: npx -y prettier@3 --check .
+      - name: Sintaxis
+        run: node --check app.js && node --check api/avance.js
+      - name: Pruebas del servidor
+        run: node --test tests/avance.test.mjs

@@ -2,6 +2,8 @@
 
 # Sweepy
 
+[![Revisar](https://github.com/derekqc/sweepy/actions/workflows/revisar.yml/badge.svg)](https://github.com/derekqc/sweepy/actions/workflows/revisar.yml)
+
 Limpia tus likes y tus playlists de Spotify una canción a la vez. Suena un pedazo de cada canción y tú decides si se queda, si sale o si pasa a otra lista. Funciona en el celular y en la computadora.
 
 **App en línea:** https://sweepy-app.vercel.app · **Manual de uso:** https://sweepy-app.vercel.app/manual.html
@@ -45,18 +47,28 @@ Para probar sin cuenta ni base de datos, abre la página con `?demo=1` (agrega `
 
 ## Cómo está hecha
 
-| Archivo | Qué es |
-|---|---|
-| `index.html`, `app.js`, `app.css` | La app, en JavaScript sin frameworks |
-| `api/avance.js` | Función que guarda el avance de cada persona en Redis |
-| `manual.html`, `privacidad.html` | Manual de uso y política de privacidad |
-| `vercel.json` | Encabezados de seguridad (CSP estricta, HSTS, sin referrer) |
+| Archivo                           | Qué es                                                      |
+| --------------------------------- | ----------------------------------------------------------- |
+| `index.html`, `app.js`, `app.css` | La app, en JavaScript sin frameworks                        |
+| `api/avance.js`                   | Función que guarda el avance de cada persona en Redis       |
+| `manual.html`, `privacidad.html`  | Manual de uso y política de privacidad                      |
+| `vercel.json`                     | Encabezados de seguridad (CSP estricta, HSTS, sin referrer) |
 
 **Datos y seguridad**
 
 - El servidor guarda solo el id de usuario de Spotify y los códigos de las canciones revisadas por lista. No guarda nombres, correos ni permisos.
 - Cada pedido al servidor lleva el permiso de Spotify de quien está conectado. El servidor le pregunta a Spotify de quién es, y así nadie puede leer ni cambiar el avance de otra persona.
 - Las entradas se validan con listas cerradas de formatos y hay topes por persona.
+
+## Desarrollo
+
+No hace falta instalar nada para la app. Para revisar el código necesitas Node.js 22 o más reciente:
+
+```sh
+npm test         # pruebas del servidor de avance, con Redis y Spotify simulados
+npm run formato  # ordena el código con Prettier
+npm run revisar  # formato + pruebas, lo mismo que corre GitHub en cada cambio
+```
 
 ## Autor y licencia
 

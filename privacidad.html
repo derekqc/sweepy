@@ -1,26 +1,100 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<meta name="theme-color" content="#0f1412"><link rel="icon" href="icono.png"><title>Privacidad · Sweepy</title>
-<style>
-body{margin:0;background:#0f1412;color:#eef2ec;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:640px;margin:0 auto;padding:32px 20px 60px}h1{font-size:28px;line-height:1.2;margin:0 0 6px}h2{font-size:18px;margin:28px 0 6px}
-p,li{color:#c3ccc5}a{color:#eef2ec}.v{color:#9aa69e;font-size:14px}
-</style></head><body><main>
-<p><a href="/">‹ Volver a Sweepy</a></p>
-<h1>Privacidad</h1><p class="v">Actualizado el 17 de diciembre de 2026</p>
-<p>Sweepy funciona casi entera en tu navegador. Lo único que guarda fuera de tu equipo es tu avance: qué canciones ya revisaste en cada lista.</p>
-<h2>Qué lee y qué cambia en tu Spotify</h2>
-<ul><li>Lee tus canciones con like, tus playlists y tus dispositivos, para mostrarte las canciones y hacerlas sonar.</li>
-<li>Cambia solo lo que tú decides: quita el like o saca una canción de una playlist, la agrega a otra playlist o la mueve.</li>
-<li>Crea una playlist privada, «Sweepy · Papelera», con lo que sacaste, para que puedas devolver cualquier canción.</li></ul>
-<h2>Qué guarda el servidor de Sweepy</h2>
-<p>Tu id de usuario de Spotify y, por cada lista que estás limpiando, los códigos de las canciones que ya revisaste. Nada más: ni tu nombre, ni tu correo, ni tu permiso de Spotify. Cuando terminas una lista, su avance se borra. Se guarda en una base de datos de Upstash conectada a Vercel.</p>
-<h2>Qué queda en tu equipo</h2>
-<p>El permiso de Spotify, tus ajustes y los cambios que todavía no se guardan quedan en el almacenamiento de tu navegador. No se mandan a ningún otro lugar.</p>
-<h2>Con quién se comparte</h2>
-<p>Con nadie. La página solo habla con Spotify y con el servidor de Sweepy. Tu correo y tu contraseña nunca pasan por Sweepy: inicias sesión en la página de Spotify.</p>
-<h2>Cómo quitar el acceso</h2>
-<p>En Sweepy toca Ajustes y luego Desconectar. Para quitar el permiso por completo, entra a <a href="https://www.spotify.com/account/apps/" rel="noopener">spotify.com/account/apps</a> y elimina Sweepy. Si quieres que borre todo tu avance guardado, pídeselo a quien te pasó el enlace.</p>
-<h2>Aviso</h2>
-<p>Sweepy no está hecha ni respaldada por Spotify. Spotify es una marca de Spotify AB.</p>
-</main></body></html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0f1412" />
+    <link rel="icon" href="icono.png" />
+    <title>Privacidad · Sweepy</title>
+    <style>
+      body {
+        margin: 0;
+        background: #0f1412;
+        color: #eef2ec;
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 32px 20px 60px;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.2;
+        margin: 0 0 6px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 28px 0 6px;
+      }
+      p,
+      li {
+        color: #c3ccc5;
+      }
+      a {
+        color: #eef2ec;
+      }
+      .v {
+        color: #9aa69e;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">‹ Volver a Sweepy</a></p>
+      <h1>Privacidad</h1>
+      <p class="v">Actualizado el 17 de diciembre de 2026</p>
+      <p>
+        Sweepy funciona casi entera en tu navegador. Lo único que guarda fuera de tu equipo es tu
+        avance: qué canciones ya revisaste en cada lista.
+      </p>
+      <h2>Qué lee y qué cambia en tu Spotify</h2>
+      <ul>
+        <li>
+          Lee tus canciones con like, tus playlists y tus dispositivos, para mostrarte las canciones
+          y hacerlas sonar.
+        </li>
+        <li>
+          Cambia solo lo que tú decides: quita el like o saca una canción de una playlist, la agrega
+          a otra playlist o la mueve.
+        </li>
+        <li>
+          Crea una playlist privada, «Sweepy · Papelera», con lo que sacaste, para que puedas
+          devolver cualquier canción.
+        </li>
+      </ul>
+      <h2>Qué guarda el servidor de Sweepy</h2>
+      <p>
+        Tu id de usuario de Spotify y, por cada lista que estás limpiando, los códigos de las
+        canciones que ya revisaste. Nada más: ni tu nombre, ni tu correo, ni tu permiso de Spotify.
+        Cuando terminas una lista, su avance se borra. Se guarda en una base de datos de Upstash
+        conectada a Vercel.
+      </p>
+      <h2>Qué queda en tu equipo</h2>
+      <p>
+        El permiso de Spotify, tus ajustes y los cambios que todavía no se guardan quedan en el
+        almacenamiento de tu navegador. No se mandan a ningún otro lugar.
+      </p>
+      <h2>Con quién se comparte</h2>
+      <p>
+        Con nadie. La página solo habla con Spotify y con el servidor de Sweepy. Tu correo y tu
+        contraseña nunca pasan por Sweepy: inicias sesión en la página de Spotify.
+      </p>
+      <h2>Cómo quitar el acceso</h2>
+      <p>
+        En Sweepy toca Ajustes y luego Desconectar. Para quitar el permiso por completo, entra a
+        <a href="https://www.spotify.com/account/apps/" rel="noopener">spotify.com/account/apps</a>
+        y elimina Sweepy. Si quieres que borre todo tu avance guardado, pídeselo a quien te pasó el
+        enlace.
+      </p>
+      <h2>Aviso</h2>
+      <p>Sweepy no está hecha ni respaldada por Spotify. Spotify es una marca de Spotify AB.</p>
+    </main>
+  </body>
+</html>

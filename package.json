@@ -1,4 +1,9 @@
 {
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/avance.test.mjs",
+    "formato": "npx -y prettier@3 --write .",
+    "revisar": "npx -y prettier@3 --check . && node --test tests/avance.test.mjs"
+  }
 }

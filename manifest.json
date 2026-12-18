@@ -1,1 +1,10 @@
-{"name": "Sweepy", "short_name": "Sweepy", "description": "Limpia tus likes y playlists de Spotify deslizando.", "start_url": "/", "display": "browser", "background_color": "#0f1412", "theme_color": "#0f1412", "icons": [{"src": "icono.png", "sizes": "512x512", "type": "image/png"}]}
+{
+  "name": "Sweepy",
+  "short_name": "Sweepy",
+  "description": "Limpia tus likes y playlists de Spotify deslizando.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0f1412",
+  "theme_color": "#0f1412",
+  "icons": [{ "src": "icono.png", "sizes": "512x512", "type": "image/png" }]
+}

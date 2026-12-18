@@ -1,62 +1,348 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f1412"><meta name="robots" content="noindex"><meta name="description" content="Limpia tus likes y playlists de Spotify canción por canción, deslizando.">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icono.png"><link rel="apple-touch-icon" href="icono.png">
-<title>Sweepy</title>
-<link rel="stylesheet" href="app.css"></head><body>
-<div id="amb"></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
-<symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-<symbol id="i-des" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></g></symbol>
-<symbol id="i-mov" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H8"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h12"/></g></symbol>
-<symbol id="i-aj" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></g></symbol>
-<symbol id="i-pap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></g></symbol>
-<symbol id="i-guia" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17.5v.01"/></g></symbol>
-<symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
-<symbol id="marca" viewBox="0 0 32 32"><rect x="5" y="6" width="15" height="20" rx="3.5" fill="#ff6b5e" transform="rotate(-12 12 16)"/><rect x="11" y="6" width="15" height="20" rx="3.5" fill="#e9ecdf" transform="rotate(8 19 16)"/><path d="M15.5 16.5l2.3 2.3 4.4-4.6" fill="none" stroke="#2fa863" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-</defs></svg>
-<header><button id="atras" aria-label="Volver a mis listas" hidden>‹</button><svg class="marca" id="logo" aria-hidden="true"><use href="#marca"/></svg><div id="cab"><b id="tituloCab">Sweepy</b><span id="falta"></span></div><span id="est" role="status" hidden><i></i><span id="estT"></span></span></header>
-<div id="aviso" role="alert" hidden></div>
-<main>
-<section id="vLogin" hidden><div class="hero"><div class="pila" aria-hidden="true"><span class="a"></span><span class="b"><i><svg><use href="#i-ok"/></svg></i></span></div>
-<h1>Limpia tu Spotify canción por canción</h1><p>Escuchas, deslizas y tu lista queda como quieres. Tu avance se guarda solo y sigues desde cualquier equipo.</p></div>
-<button class="p ancho" id="bCon">Conectar con Spotify</button>
-<p class="pie">Necesitas Spotify Premium para escuchar. <a href="manual.html">Manual</a> · <a href="privacidad.html">Privacidad</a></p>
-<details><summary>Usar otro Client ID</summary><input type="text" id="cid" autocomplete="off" spellcheck="false" aria-label="Client ID"><p>La Redirect URI de esa app debe ser <code id="ruri"></code></p></details></section>
-<section id="vCarga"><div><div class="rueda"></div><span id="cargaT">Cargando…</span></div></section>
-<section id="vLis" hidden><h1 class="tt">¿Qué quieres limpiar?</h1><p class="sub" id="hola">Elige una lista. Lo que saques va a la papelera de Sweepy.</p>
-<label class="ck" id="ckL" hidden><input type="checkbox" id="saltar" checked><span>En mis likes, saltar las que también tengo en Apple Music</span></label>
-<input type="search" id="busF" placeholder="Buscar playlist" aria-label="Buscar playlist" hidden><ul id="fuentes"></ul>
-<div class="barraPie"><button class="link" id="bAj"><svg><use href="#i-aj"/></svg>Ajustes</button><a class="link" id="bPap" target="_blank" rel="noopener" hidden><svg><use href="#i-pap"/></svg>Papelera</a><button class="link" id="bGuia"><svg><use href="#i-guia"/></svg>Cómo funciona</button></div></section>
-<section id="vSwipe" hidden>
-<div id="sinDev" role="status" hidden><p>No encuentro Spotify en tu celular. Ábrelo, dale play a cualquier canción y vuelve.</p><a class="enl" href="https://open.spotify.com/" target="_blank" rel="noopener">Abrir Spotify</a> <button id="bRei">Ya volví</button></div>
-<div class="mesa"><div id="detras" aria-hidden="true"></div><div id="carta"><img id="img" alt="" crossorigin="anonymous"><span class="sello" id="sSi">Se queda</span><span class="sello" id="sNo">Fuera</span><h2 id="tit"></h2><p id="art"></p></div></div>
-<div id="barra" title="Saltar a otra parte"><i></i></div><div id="tiempo"><span id="tA">0:00</span><span id="tB">0:00</span></div>
-<div class="acc">
-<div><button class="r big" id="bNo" aria-label="Fuera"><svg><use href="#i-x"/></svg></button>Fuera</div>
-<div><button class="r ch" id="bDes" aria-label="Deshacer"><svg><use href="#i-des"/></svg></button>Deshacer</div>
-<div><button class="r ch" id="bPau" aria-label="Pausa"><svg id="icP" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><svg id="icR" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z"/></svg></button><span id="pauT">Pausa</span></div>
-<div><button class="r ch" id="bMov" aria-label="Mover a otra lista"><svg><use href="#i-mov"/></svg></button>Mover</div>
-<div><button class="r big" id="bSi" aria-label="Se queda"><svg><use href="#i-ok"/></svg></button>Se queda</div>
-</div>
-<div id="chips"></div><p id="msg" role="status"></p>
-<p class="tec"><span class="k">Flechas ← →, espacio para pausar, Z para deshacer, M para mover, 1 a 9 para agregar a una playlist, P para ver todas. </span><a id="abrir" target="_blank" rel="noopener">Abrir en Spotify</a></p></section>
-<section id="vFin" hidden><h1 class="tt" id="finT"></h1><p id="finP"></p><div class="bot"><button class="p" id="bListo">Elegir otra lista</button><button id="bFinDes">Deshacer la última</button></div></section>
-</main>
-<dialog id="dlg" aria-labelledby="dlgT"><h2 id="dlgT">Agregar a playlist</h2><p class="sub" id="dlgS"></p>
-<input type="text" id="bus" autocomplete="off" aria-label="Busca una playlist o escribe el nombre de una nueva" placeholder="Busca o escribe una nueva">
-<ul id="plL"></ul><div class="dbot"><button id="bNue" hidden></button><button id="bCer">Cerrar</button></div></dialog>
-<dialog id="dGuia" aria-labelledby="gT"><h2 id="gT">Así funciona Sweepy</h2><p class="sub">Suena un pedazo de cada canción y tú decides.</p>
-<div class="paso"><i style="background:var(--si);color:#05210f"><svg><use href="#i-ok"/></svg></i><p><b>Desliza a la derecha</b>Se queda en la lista.</p></div>
-<div class="paso"><i style="border:2px solid var(--no);color:var(--no)"><svg><use href="#i-x"/></svg></i><p><b>Desliza a la izquierda</b>Sale de la lista al instante y va a «Sweepy · Papelera».</p></div>
-<div class="paso"><i style="background:var(--c2)"><svg><use href="#i-mov"/></svg></i><p><b>Mover</b>La pasa a otra playlist y la saca de esta.</p></div>
-<div class="paso"><i style="background:var(--c2)"><svg><use href="#i-mas"/></svg></i><p><b>Botones de abajo</b>Copian la canción a otra playlist sin sacarla.</p></div>
-<p class="sub">Tu avance se guarda solo, así que puedes seguir en el celular o la computadora. Todo explicado en el <a href="manual.html" target="_blank" rel="noopener">manual</a>.</p>
-<div class="dbot"><span></span><button class="p" id="gOk">Entendido</button></div></dialog>
-<dialog id="dAj" aria-labelledby="ajT"><h2 id="ajT">Ajustes</h2><p class="sub">Se guardan en este equipo.</p>
-<div class="campo"><label for="ajIni">Desde dónde suena</label><select id="ajIni"><option value="0">Desde el inicio</option><option value="0.3">Desde el 30 % (suele ser el coro)</option><option value="0.5">Desde la mitad</option></select></div>
-<div class="campo"><label for="ajDur">Cuánto suena</label><select id="ajDur"><option value="0">La canción completa</option><option value="30">30 segundos</option><option value="15">15 segundos</option></select><small>Al terminar se pausa y puedes repetir.</small></div>
-<label class="ck"><input type="checkbox" id="ajPap"><span>Guardar lo que saco en «Sweepy · Papelera»</span></label>
-<div class="dbot"><button id="ajSal">Desconectar</button><button class="p" id="ajOk">Listo</button></div></dialog>
-<script src="app.js"></script></body></html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1412" />
+    <meta name="robots" content="noindex" />
+    <meta
+      name="description"
+      content="Limpia tus likes y playlists de Spotify canción por canción, deslizando."
+    />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="icono.png" />
+    <link rel="apple-touch-icon" href="icono.png" />
+    <title>Sweepy</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div id="amb"></div>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-x" viewBox="0 0 24 24">
+          <path
+            d="M6 6l12 12M18 6L6 18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linecap="round"
+          />
+        </symbol>
+        <symbol id="i-ok" viewBox="0 0 24 24">
+          <path
+            d="M5 12.5l4.5 4.5L19 7.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </symbol>
+        <symbol id="i-des" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M9 14L4 9l5-5" />
+            <path d="M4 9h10a6 6 0 010 12h-3" />
+          </g>
+        </symbol>
+        <symbol id="i-mov" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M16 3l4 4-4 4" />
+            <path d="M20 7H8" />
+            <path d="M8 21l-4-4 4-4" />
+            <path d="M4 17h12" />
+          </g>
+        </symbol>
+        <symbol id="i-aj" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="10" cy="17" r="2" />
+          </g>
+        </symbol>
+        <symbol id="i-pap" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+          </g>
+        </symbol>
+        <symbol id="i-guia" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17.5v.01" />
+          </g>
+        </symbol>
+        <symbol id="i-mas" viewBox="0 0 24 24">
+          <path
+            d="M12 5v14M5 12h14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+          />
+        </symbol>
+        <symbol id="marca" viewBox="0 0 32 32">
+          <rect
+            x="5"
+            y="6"
+            width="15"
+            height="20"
+            rx="3.5"
+            fill="#ff6b5e"
+            transform="rotate(-12 12 16)"
+          />
+          <rect
+            x="11"
+            y="6"
+            width="15"
+            height="20"
+            rx="3.5"
+            fill="#e9ecdf"
+            transform="rotate(8 19 16)"
+          />
+          <path
+            d="M15.5 16.5l2.3 2.3 4.4-4.6"
+            fill="none"
+            stroke="#2fa863"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <button id="atras" aria-label="Volver a mis listas" hidden>‹</button
+      ><svg class="marca" id="logo" aria-hidden="true"><use href="#marca" /></svg>
+      <div id="cab"><b id="tituloCab">Sweepy</b><span id="falta"></span></div>
+      <span id="est" role="status" hidden><i></i><span id="estT"></span></span>
+    </header>
+    <div id="aviso" role="alert" hidden></div>
+    <main>
+      <section id="vLogin" hidden>
+        <div class="hero">
+          <div class="pila" aria-hidden="true">
+            <span class="a"></span
+            ><span class="b"
+              ><i
+                ><svg><use href="#i-ok" /></svg></i
+            ></span>
+          </div>
+          <h1>Limpia tu Spotify canción por canción</h1>
+          <p>
+            Escuchas, deslizas y tu lista queda como quieres. Tu avance se guarda solo y sigues
+            desde cualquier equipo.
+          </p>
+        </div>
+        <button class="p ancho" id="bCon">Conectar con Spotify</button>
+        <p class="pie">
+          Necesitas Spotify Premium para escuchar. <a href="manual.html">Manual</a> ·
+          <a href="privacidad.html">Privacidad</a>
+        </p>
+        <details>
+          <summary>Usar otro Client ID</summary>
+          <input
+            type="text"
+            id="cid"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Client ID"
+          />
+          <p>La Redirect URI de esa app debe ser <code id="ruri"></code></p>
+        </details>
+      </section>
+      <section id="vCarga">
+        <div>
+          <div class="rueda"></div>
+          <span id="cargaT">Cargando…</span>
+        </div>
+      </section>
+      <section id="vLis" hidden>
+        <h1 class="tt">¿Qué quieres limpiar?</h1>
+        <p class="sub" id="hola">Elige una lista. Lo que saques va a la papelera de Sweepy.</p>
+        <label class="ck" id="ckL" hidden
+          ><input type="checkbox" id="saltar" checked /><span
+            >En mis likes, saltar las que también tengo en Apple Music</span
+          ></label
+        >
+        <input
+          type="search"
+          id="busF"
+          placeholder="Buscar playlist"
+          aria-label="Buscar playlist"
+          hidden
+        />
+        <ul id="fuentes"></ul>
+        <div class="barraPie">
+          <button class="link" id="bAj">
+            <svg><use href="#i-aj" /></svg>Ajustes</button
+          ><a class="link" id="bPap" target="_blank" rel="noopener" hidden
+            ><svg><use href="#i-pap" /></svg>Papelera</a
+          ><button class="link" id="bGuia">
+            <svg><use href="#i-guia" /></svg>Cómo funciona
+          </button>
+        </div>
+      </section>
+      <section id="vSwipe" hidden>
+        <div id="sinDev" role="status" hidden>
+          <p>No encuentro Spotify en tu celular. Ábrelo, dale play a cualquier canción y vuelve.</p>
+          <a class="enl" href="https://open.spotify.com/" target="_blank" rel="noopener"
+            >Abrir Spotify</a
+          >
+          <button id="bRei">Ya volví</button>
+        </div>
+        <div class="mesa">
+          <div id="detras" aria-hidden="true"></div>
+          <div id="carta">
+            <img id="img" alt="" crossorigin="anonymous" /><span class="sello" id="sSi"
+              >Se queda</span
+            ><span class="sello" id="sNo">Fuera</span>
+            <h2 id="tit"></h2>
+            <p id="art"></p>
+          </div>
+        </div>
+        <div id="barra" title="Saltar a otra parte"><i></i></div>
+        <div id="tiempo"><span id="tA">0:00</span><span id="tB">0:00</span></div>
+        <div class="acc">
+          <div>
+            <button class="r big" id="bNo" aria-label="Fuera">
+              <svg><use href="#i-x" /></svg></button
+            >Fuera
+          </div>
+          <div>
+            <button class="r ch" id="bDes" aria-label="Deshacer">
+              <svg><use href="#i-des" /></svg></button
+            >Deshacer
+          </div>
+          <div>
+            <button class="r ch" id="bPau" aria-label="Pausa">
+              <svg id="icP" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="5" width="4" height="14" rx="1" />
+                <rect x="14" y="5" width="4" height="14" rx="1" /></svg
+              ><svg id="icR" viewBox="0 0 24 24" fill="currentColor" hidden>
+                <path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z" />
+              </svg></button
+            ><span id="pauT">Pausa</span>
+          </div>
+          <div>
+            <button class="r ch" id="bMov" aria-label="Mover a otra lista">
+              <svg><use href="#i-mov" /></svg></button
+            >Mover
+          </div>
+          <div>
+            <button class="r big" id="bSi" aria-label="Se queda">
+              <svg><use href="#i-ok" /></svg></button
+            >Se queda
+          </div>
+        </div>
+        <div id="chips"></div>
+        <p id="msg" role="status"></p>
+        <p class="tec">
+          <span class="k"
+            >Flechas ← →, espacio para pausar, Z para deshacer, M para mover, 1 a 9 para agregar a
+            una playlist, P para ver todas. </span
+          ><a id="abrir" target="_blank" rel="noopener">Abrir en Spotify</a>
+        </p>
+      </section>
+      <section id="vFin" hidden>
+        <h1 class="tt" id="finT"></h1>
+        <p id="finP"></p>
+        <div class="bot">
+          <button class="p" id="bListo">Elegir otra lista</button
+          ><button id="bFinDes">Deshacer la última</button>
+        </div>
+      </section>
+    </main>
+    <dialog id="dlg" aria-labelledby="dlgT">
+      <h2 id="dlgT">Agregar a playlist</h2>
+      <p class="sub" id="dlgS"></p>
+      <input
+        type="text"
+        id="bus"
+        autocomplete="off"
+        aria-label="Busca una playlist o escribe el nombre de una nueva"
+        placeholder="Busca o escribe una nueva"
+      />
+      <ul id="plL"></ul>
+      <div class="dbot"><button id="bNue" hidden></button><button id="bCer">Cerrar</button></div>
+    </dialog>
+    <dialog id="dGuia" aria-labelledby="gT">
+      <h2 id="gT">Así funciona Sweepy</h2>
+      <p class="sub">Suena un pedazo de cada canción y tú decides.</p>
+      <div class="paso">
+        <i style="background: var(--si); color: #05210f"
+          ><svg><use href="#i-ok" /></svg
+        ></i>
+        <p><b>Desliza a la derecha</b>Se queda en la lista.</p>
+      </div>
+      <div class="paso">
+        <i style="border: 2px solid var(--no); color: var(--no)"
+          ><svg><use href="#i-x" /></svg
+        ></i>
+        <p><b>Desliza a la izquierda</b>Sale de la lista al instante y va a «Sweepy · Papelera».</p>
+      </div>
+      <div class="paso">
+        <i style="background: var(--c2)"
+          ><svg><use href="#i-mov" /></svg
+        ></i>
+        <p><b>Mover</b>La pasa a otra playlist y la saca de esta.</p>
+      </div>
+      <div class="paso">
+        <i style="background: var(--c2)"
+          ><svg><use href="#i-mas" /></svg
+        ></i>
+        <p><b>Botones de abajo</b>Copian la canción a otra playlist sin sacarla.</p>
+      </div>
+      <p class="sub">
+        Tu avance se guarda solo, así que puedes seguir en el celular o la computadora. Todo
+        explicado en el <a href="manual.html" target="_blank" rel="noopener">manual</a>.
+      </p>
+      <div class="dbot"><span></span><button class="p" id="gOk">Entendido</button></div>
+    </dialog>
+    <dialog id="dAj" aria-labelledby="ajT">
+      <h2 id="ajT">Ajustes</h2>
+      <p class="sub">Se guardan en este equipo.</p>
+      <div class="campo">
+        <label for="ajIni">Desde dónde suena</label
+        ><select id="ajIni">
+          <option value="0">Desde el inicio</option>
+          <option value="0.3">Desde el 30 % (suele ser el coro)</option>
+          <option value="0.5">Desde la mitad</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="ajDur">Cuánto suena</label
+        ><select id="ajDur">
+          <option value="0">La canción completa</option>
+          <option value="30">30 segundos</option>
+          <option value="15">15 segundos</option></select
+        ><small>Al terminar se pausa y puedes repetir.</small>
+      </div>
+      <label class="ck"
+        ><input type="checkbox" id="ajPap" /><span
+          >Guardar lo que saco en «Sweepy · Papelera»</span
+        ></label
+      >
+      <div class="dbot">
+        <button id="ajSal">Desconectar</button><button class="p" id="ajOk">Listo</button>
+      </div>
+    </dialog>
+    <script src="app.js"></script>
+  </body>
+</html>

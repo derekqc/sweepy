@@ -4,7 +4,8 @@ const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const LISTA = /^(likes|[A-Za-z0-9]{22})$/;
 const CANCION = /^spotify:track:[A-Za-z0-9]{22}$/;
-const MAX_CANCIONES = 20000, MAX_LISTAS = 300;
+const MAX_CANCIONES = 20000,
+  MAX_LISTAS = 300;
 
 async function redis(cmds) {
   const r = await fetch(RURL + '/pipeline', {
@@ -15,12 +16,14 @@ async function redis(cmds) {
   if (!r.ok) throw Error('redis ' + r.status);
   const j = await r.json();
   for (const x of j) if (x.error) throw Error(x.error);
-  return j.map(x => x.result);
+  return j.map((x) => x.result);
 }
 
-const resp = (d, status = 200) => new Response(JSON.stringify(d), {
-  status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-});
+const resp = (d, status = 200) =>
+  new Response(JSON.stringify(d), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
 
 // Quién llama: se pregunta a Spotify con su propio permiso. El resultado se recuerda
 // 10 minutos con el hash del permiso, nunca con el permiso en claro.
@@ -29,10 +32,13 @@ async function usuario(req) {
   const t = a.startsWith('Bearer ') ? a.slice(7) : '';
   if (!t || t.length > 2000) return null;
   const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))]
-    .map(b => b.toString(16).padStart(2, '0')).join('');
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
   const [guardado] = await redis([['GET', 'tk:' + h]]);
   if (guardado) return guardado;
-  const r = await fetch('https://api.spotify.com/v1/me', { headers: { Authorization: 'Bearer ' + t } });
+  const r = await fetch('https://api.spotify.com/v1/me', {
+    headers: { Authorization: 'Bearer ' + t },
+  });
   if (!r.ok) return null;
   const id = (await r.json())?.id;
   if (typeof id !== 'string' || !/^[^\s:]{1,128}$/.test(id)) return null;
@@ -43,9 +49,14 @@ async function usuario(req) {
 async function manejar(req) {
   if (!RURL || !RTOK) return resp({ error: 'Falta conectar la base de datos.' }, 503);
   let uid;
-  try { uid = await usuario(req); } catch { return resp({ error: 'Base de datos no disponible.' }, 503); }
+  try {
+    uid = await usuario(req);
+  } catch {
+    return resp({ error: 'Base de datos no disponible.' }, 503);
+  }
   if (!uid) return resp({ error: 'Permiso de Spotify no válido.' }, 401);
-  const ix = 'sw:' + uid, clave = s => ix + ':' + s;
+  const ix = 'sw:' + uid,
+    clave = (s) => ix + ':' + s;
   const s = new URL(req.url).searchParams.get('s');
   try {
     if (req.method === 'GET') {
@@ -56,18 +67,36 @@ async function manejar(req) {
       }
       const [listas] = await redis([['SMEMBERS', ix]]);
       if (!listas.length) return resp({ listas: {} });
-      const n = await redis(listas.map(x => ['SCARD', clave(x)]));
+      const n = await redis(listas.map((x) => ['SCARD', clave(x)]));
       return resp({ listas: Object.fromEntries(listas.map((x, i) => [x, n[i]])) });
     }
     if (req.method === 'POST') {
       let b;
-      try { b = await req.json(); } catch { return resp({ error: 'JSON no válido.' }, 400); }
-      const add = b?.add ?? [], del = b?.del ?? [];
-      if (typeof b?.s !== 'string' || !LISTA.test(b.s) || !Array.isArray(add) || !Array.isArray(del)
-        || add.length + del.length > 100 || ![...add, ...del].every(u => typeof u === 'string' && CANCION.test(u)))
+      try {
+        b = await req.json();
+      } catch {
+        return resp({ error: 'JSON no válido.' }, 400);
+      }
+      const add = b?.add ?? [],
+        del = b?.del ?? [];
+      if (
+        typeof b?.s !== 'string' ||
+        !LISTA.test(b.s) ||
+        !Array.isArray(add) ||
+        !Array.isArray(del) ||
+        add.length + del.length > 100 ||
+        ![...add, ...del].every((u) => typeof u === 'string' && CANCION.test(u))
+      )
         return resp({ error: 'Datos no válidos.' }, 400);
-      const [nListas, nCanciones, yaEsta] = await redis([['SCARD', ix], ['SCARD', clave(b.s)], ['SISMEMBER', ix, b.s]]);
-      if (add.length && (nCanciones + add.length > MAX_CANCIONES || (!yaEsta && nListas >= MAX_LISTAS)))
+      const [nListas, nCanciones, yaEsta] = await redis([
+        ['SCARD', ix],
+        ['SCARD', clave(b.s)],
+        ['SISMEMBER', ix, b.s],
+      ]);
+      if (
+        add.length &&
+        (nCanciones + add.length > MAX_CANCIONES || (!yaEsta && nListas >= MAX_LISTAS))
+      )
         return resp({ error: 'Llegaste al límite de avance guardado.' }, 413);
       const cmds = [];
       if (add.length) cmds.push(['SADD', clave(b.s), ...add], ['SADD', ix, b.s]);
@@ -77,7 +106,10 @@ async function manejar(req) {
     }
     if (req.method === 'DELETE') {
       if (!LISTA.test(s || '')) return resp({ error: 'Lista no válida.' }, 400);
-      await redis([['DEL', clave(s)], ['SREM', ix, s]]);
+      await redis([
+        ['DEL', clave(s)],
+        ['SREM', ix, s],
+      ]);
       return resp({ c: 0 });
     }
     return resp({ error: 'Método no permitido.' }, 405);
@@ -86,4 +118,6 @@ async function manejar(req) {
   }
 }
 
-export const GET = manejar, POST = manejar, DELETE = manejar;
+export const GET = manejar,
+  POST = manejar,
+  DELETE = manejar;
