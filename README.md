@@ -1,0 +1,67 @@
+<p align="center"><img src="icono.png" width="96" alt="Sweepy"></p>
+
+# Sweepy
+
+Limpia tus likes y tus playlists de Spotify una canción a la vez. Suena un pedazo de cada canción y tú decides si se queda, si sale o si pasa a otra lista. Funciona en el celular y en la computadora.
+
+**App en línea:** https://sweepy-app.vercel.app · **Manual de uso:** https://sweepy-app.vercel.app/manual.html
+
+## Qué hace
+
+- Revisa tus likes o cualquiera de tus playlists, canción por canción.
+- **Se queda**, **Fuera**, **Mover** a otra lista o **copiar** a otra lista, con **Deshacer**.
+- Lo que sacas se guarda primero en una playlist «Sweepy · Papelera», por si te arrepientes.
+- Recuerda qué canciones ya revisaste en cada lista, así que puedes cerrar y seguir después, en cualquier equipo.
+- En la computadora la música suena en la página (Web Playback SDK). En el celular, Sweepy controla la app de Spotify (Spotify Connect).
+
+## Cómo usarla
+
+Spotify solo deja que una app en modo desarrollo la usen 5 personas, y cada una tiene que estar registrada por el dueño de la app. Hay dos formas de usar Sweepy:
+
+### 1. Que te agregue el dueño
+
+Si conoces a quien administra https://sweepy-app.vercel.app, pásale el correo de tu cuenta de Spotify para que te agregue. Necesitas Spotify Premium.
+
+### 2. Con tu propio Client ID (sin esperar a nadie)
+
+1. Entra a https://developer.spotify.com/dashboard con tu cuenta (necesitas Premium) y crea una app.
+2. En **Redirect URIs** agrega `https://sweepy-app.vercel.app/` y marca **Web API** y **Web Playback SDK**.
+3. Copia el **Client ID** de tu app.
+4. Abre https://sweepy-app.vercel.app, toca **Usar otro Client ID**, pégalo y conéctate.
+5. Para que la usen tus amigos, agrégalos en **User Management** de tu app (hasta 5).
+
+El Client ID no es secreto: Sweepy usa el flujo PKCE de Spotify, que no necesita clave secreta.
+
+## Montar tu propia copia
+
+Es una página estática más una función serverless. No tiene dependencias ni paso de compilación.
+
+1. Haz un fork y publícalo en [Vercel](https://vercel.com).
+2. En el proyecto de Vercel, ve a **Storage**, crea una base **Upstash for Redis** (plan Free) y conéctala al proyecto. Vercel crea solo las variables `KV_REST_API_URL` y `KV_REST_API_TOKEN`.
+3. En tu app de Spotify agrega como Redirect URI la dirección de tu copia, con la barra final.
+4. Cambia la constante `CID` al inicio de `app.js` por tu Client ID.
+
+Para probar sin cuenta ni base de datos, abre la página con `?demo=1` (agrega `&movil=1` para ver la versión de celular). El modo demo simula Spotify y el servidor dentro del navegador.
+
+## Cómo está hecha
+
+| Archivo | Qué es |
+|---|---|
+| `index.html`, `app.js`, `app.css` | La app, en JavaScript sin frameworks |
+| `api/avance.js` | Función que guarda el avance de cada persona en Redis |
+| `manual.html`, `privacidad.html` | Manual de uso y política de privacidad |
+| `vercel.json` | Encabezados de seguridad (CSP estricta, HSTS, sin referrer) |
+
+**Datos y seguridad**
+
+- El servidor guarda solo el id de usuario de Spotify y los códigos de las canciones revisadas por lista. No guarda nombres, correos ni permisos.
+- Cada pedido al servidor lleva el permiso de Spotify de quien está conectado. El servidor le pregunta a Spotify de quién es, y así nadie puede leer ni cambiar el avance de otra persona.
+- Las entradas se validan con listas cerradas de formatos y hay topes por persona.
+
+## Autor y licencia
+
+Hecha por **Derek Quinde**, 2026.
+
+Se publica con la [PolyForm Noncommercial License 1.0.0](LICENSE.md): puedes usarla, estudiarla y modificarla para uso personal o sin fines de lucro. No se permite el uso comercial. Si quieres usarla con fines comerciales, escríbeme por GitHub.
+
+Sweepy no está hecha ni respaldada por Spotify. Spotify es una marca de Spotify AB.

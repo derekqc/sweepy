@@ -1,0 +1,5 @@
+.vercel
+.env*
+node_modules
+ya-las-tengo.json
+*.respaldo*.html
