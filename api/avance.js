@@ -1,11 +1,13 @@
-// Avance de cada persona: qué canciones ya revisó en cada lista.
-// Se guarda en Redis (Upstash) bajo su id de Spotify. Nada más.
+// Avance de cada persona: qué canciones ya revisó en cada lista, y qué playlists
+// eligió como botones de abajo. Se guarda en Redis (Upstash) bajo su id de Spotify. Nada más.
 const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const LISTA = /^(likes|[A-Za-z0-9]{22})$/;
 const CANCION = /^spotify:track:[A-Za-z0-9]{22}$/;
 const MAX_CANCIONES = 20000,
-  MAX_LISTAS = 300;
+  MAX_LISTAS = 300,
+  MAX_BOTONES = 9;
+const PLAYLIST = /^[A-Za-z0-9]{22}$/;
 
 async function redis(cmds) {
   const r = await fetch(RURL + '/pipeline', {
@@ -56,7 +58,8 @@ async function manejar(req) {
   }
   if (!uid) return resp({ error: 'Permiso de Spotify no válido.' }, 401);
   const ix = 'sw:' + uid,
-    clave = (s) => ix + ':' + s;
+    clave = (s) => ix + ':' + s,
+    kBot = 'bt:' + uid;
   const s = new URL(req.url).searchParams.get('s');
   try {
     if (req.method === 'GET') {
@@ -65,10 +68,17 @@ async function manejar(req) {
         const [u] = await redis([['SMEMBERS', clave(s)]]);
         return resp({ u });
       }
-      const [listas] = await redis([['SMEMBERS', ix]]);
-      if (!listas.length) return resp({ listas: {} });
+      const [listas, bt] = await redis([
+        ['SMEMBERS', ix],
+        ['GET', kBot],
+      ]);
+      let fij = null;
+      try {
+        fij = bt ? JSON.parse(bt) : null;
+      } catch {}
+      if (!listas.length) return resp({ listas: {}, fij });
       const n = await redis(listas.map((x) => ['SCARD', clave(x)]));
-      return resp({ listas: Object.fromEntries(listas.map((x, i) => [x, n[i]])) });
+      return resp({ listas: Object.fromEntries(listas.map((x, i) => [x, n[i]])), fij });
     }
     if (req.method === 'POST') {
       let b;
@@ -76,6 +86,17 @@ async function manejar(req) {
         b = await req.json();
       } catch {
         return resp({ error: 'JSON no válido.' }, 400);
+      }
+      // Botones de playlists: se reemplaza la lista entera.
+      if (b && 'fij' in b) {
+        if (
+          !Array.isArray(b.fij) ||
+          b.fij.length > MAX_BOTONES ||
+          !b.fij.every((x) => typeof x === 'string' && PLAYLIST.test(x))
+        )
+          return resp({ error: 'Datos no válidos.' }, 400);
+        await redis([['SET', kBot, JSON.stringify([...new Set(b.fij)])]]);
+        return resp({ fij: b.fij });
       }
       const add = b?.add ?? [],
         del = b?.del ?? [];

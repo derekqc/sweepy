@@ -200,6 +200,10 @@ async function api(m, ruta, body) {
   }
   throw Error('Spotify está limitando las peticiones. Espera un minuto.');
 }
+function guardarFij(f) {
+  ls.set('fij', f);
+  av('POST', { fij: f }).catch(() => {});
+}
 // Avance en el servidor de Sweepy (/api/avance), con el mismo permiso de Spotify.
 async function av(m, body, q = '') {
   if (DEMO) return avDemo(m, body, q);
@@ -234,7 +238,15 @@ function avDemo(m, body, q) {
   if (m === 'GET')
     return l
       ? { u: S.av[l] || [] }
-      : { listas: Object.fromEntries(Object.entries(S.av).map(([k, v]) => [k, v.length])) };
+      : {
+          listas: Object.fromEntries(Object.entries(S.av).map(([k, v]) => [k, v.length])),
+          fij: S.fij ?? null,
+        };
+  if (body && 'fij' in body) {
+    S.fij = body.fij;
+    g();
+    return { fij: body.fij };
+  }
   if (m === 'DELETE') {
     delete S.av[l];
     g();
@@ -562,6 +574,9 @@ async function cargarListas() {
   try {
     const r = await av('GET');
     for (const [k, c] of Object.entries(r.listas || {})) revs[k] = { c };
+    // Los botones de playlists viven en el servidor; si no hay, se sube lo de este navegador.
+    if (Array.isArray(r.fij)) ls.set('fij', r.fij);
+    else if (ls.get('fij', null)) guardarFij(ls.get('fij', []));
   } catch (e) {
     avisar('No pude leer tu avance guardado. ' + e.message);
     throw e;
@@ -602,8 +617,7 @@ async function cargarListas() {
     $('bPap').href = 'https://open.spotify.com/playlist/' + pap.id;
   }
   if (!ls.get('fij', null))
-    ls.set(
-      'fij',
+    guardarFij(
       pls
         .filter((p) => !/viejas canciones/i.test(p.n))
         .slice(0, 6)
@@ -1514,7 +1528,7 @@ function fijar(p) {
     $('dlgT').textContent = 'Máximo 9 botones: quita uno primero';
     return;
   }
-  ls.set('fij', f);
+  guardarFij(f);
   pintarChips();
   listar();
 }
@@ -1584,8 +1598,8 @@ $('bNue').onclick = async () => {
       b.disabled = false;
       return mover(p);
     }
-    const f = fijas().map((x) => x.id);
-    if (f.length < 9) ls.set('fij', [...f, p.id]);
+    const f = ls.get('fij', []).filter((i) => pls.some((m) => m.id === i));
+    if (f.length < 9) guardarFij([...f, p.id]);
     $('dlg').close();
     await alternar(p);
   } catch (e) {

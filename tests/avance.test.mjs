@@ -88,6 +88,7 @@ test('guarda, no duplica y quita canciones revisadas', async () => {
   );
   assert.deepEqual((await llamar(GET, pedido('GET', 'permiso-derek'))).json, {
     listas: { likes: 1 },
+    fij: null,
   });
   assert.deepEqual((await llamar(GET, pedido('GET', 'permiso-derek', { q: '?s=likes' }))).json, {
     u: [T1],
@@ -116,7 +117,10 @@ test('rechaza datos con formato inventado', async () => {
 test('al terminar una lista se borra su avance', async () => {
   await llamar(POST, pedido('POST', 'permiso-derek', { cuerpo: { s: 'likes', add: [T1] } }));
   await llamar(DELETE, pedido('DELETE', 'permiso-derek', { q: '?s=likes' }));
-  assert.deepEqual((await llamar(GET, pedido('GET', 'permiso-derek'))).json, { listas: {} });
+  assert.deepEqual((await llamar(GET, pedido('GET', 'permiso-derek'))).json, {
+    listas: {},
+    fij: null,
+  });
 });
 
 test('recuerda al usuario sin guardar el permiso en claro', async () => {
@@ -124,4 +128,21 @@ test('recuerda al usuario sin guardar el permiso en claro', async () => {
   await llamar(GET, pedido('GET', 'permiso-derek'));
   assert.equal(consultasASpotify, 1);
   assert.ok([...cache.keys()].every((k) => !k.includes('permiso-derek')));
+});
+
+test('guarda los botones de playlists de cada persona', async () => {
+  const P1 = 'c'.repeat(22),
+    P2 = 'd'.repeat(22);
+  let r = await llamar(GET, pedido('GET', 'permiso-derek'));
+  assert.equal(r.json.fij, null);
+  r = await llamar(POST, pedido('POST', 'permiso-derek', { cuerpo: { fij: [P1, P2] } }));
+  assert.equal(r.status, 200);
+  r = await llamar(GET, pedido('GET', 'permiso-derek'));
+  assert.deepEqual(r.json.fij, [P1, P2]);
+  r = await llamar(GET, pedido('GET', 'permiso-juan'));
+  assert.equal(r.json.fij, null);
+  r = await llamar(POST, pedido('POST', 'permiso-derek', { cuerpo: { fij: ['x'] } }));
+  assert.equal(r.status, 400);
+  r = await llamar(POST, pedido('POST', 'permiso-derek', { cuerpo: { fij: Array(10).fill(P1) } }));
+  assert.equal(r.status, 400);
 });
