@@ -165,17 +165,41 @@ async function token() {
 // Cuando Spotify frena (429), TODOS los pedidos esperan juntos hasta que pase el freno,
 // en vez de seguir insistiendo cada uno por su lado (eso alarga el castigo).
 let freno = +(localStorage.getItem(P + 'cuota') || 0);
+let revisada = null;
+async function consultarEspera() {
+  try {
+    return await (
+      await fetch('/api/avance?espera', { headers: { Authorization: 'Bearer ' + tok.a } })
+    ).json();
+  } catch {
+    return null;
+  }
+}
 const cuanto = (seg) =>
   seg >= 5400 ? `unas ${Math.round(seg / 3600)} h` : `unos ${Math.max(1, Math.ceil(seg / 60))} min`;
 const frenado = () => Date.now() < freno;
 async function api(m, ruta, body) {
   if (DEMO) return demo(m, ruta, body);
   for (let i = 0; i < 4; i++) {
+    if (frenado() && localStorage.getItem(P + 'cuota')) {
+      // Freno guardado de otra vez: se pregunta una sola vez al servidor el tiempo real (los
+      // pedidos simultáneos esperan esa misma respuesta). Si Spotify ya renovó, se quita el freno.
+      revisada ??= consultarEspera().then((e) => {
+        if (e?.st === 200) {
+          freno = 0;
+          localStorage.removeItem(P + 'cuota');
+        } else if (e?.st === 429 && e.ra) {
+          freno = Date.now() + e.ra * 1000;
+          localStorage.setItem(P + 'cuota', String(freno));
+        }
+      });
+      await revisada;
+    }
     if (frenado()) {
       const w = freno - Date.now();
       if (w > 90000)
         throw Error(
-          `Spotify tiene frenada a Sweepy por exceso de pedidos. Vuelve a intentar en ${cuanto(w / 1000)}; antes de eso Sweepy no le pide nada.`,
+          `Spotify tiene frenada a Sweepy por exceso de pedidos. Spotify dice que vuelvas a intentar en ${cuanto(w / 1000)}; antes de eso Sweepy no le pide nada.`,
         );
       await new Promise((f) => setTimeout(f, w));
     }
@@ -199,9 +223,7 @@ async function api(m, ruta, body) {
         let rs = ra;
         if (!rs)
           try {
-            const e = await (
-              await fetch('/api/avance?espera', { headers: { Authorization: 'Bearer ' + tok.a } })
-            ).json();
+            const e = await consultarEspera();
             if (e.st === 429) rs = e.ra;
             else if (e.st === 200) rs = 60;
           } catch {}
