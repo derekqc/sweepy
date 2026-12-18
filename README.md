@@ -4,7 +4,7 @@
 
 [![Revisar](https://github.com/derekqc/sweepy/actions/workflows/revisar.yml/badge.svg)](https://github.com/derekqc/sweepy/actions/workflows/revisar.yml)
 
-Limpia tus likes y tus playlists de Spotify una canción a la vez. Suena un pedazo de cada canción y tú decides si se queda, si sale o si pasa a otra lista. Funciona en el celular y en la computadora.
+Un organizador para tu música de Spotify. Revisas tus likes y tus playlists una canción a la vez: suena un pedazo y tú decides si se queda, si sale o a qué otras playlists va. Puedes elegir el orden (más viejas primero, por artista, al azar), usar un modo rápido de 15 segundos por canción y al final ver un resumen de lo que cambiaste. Funciona en el celular y en la computadora.
 
 **App en línea:** https://sweepy-app.vercel.app · **Manual de uso:** https://sweepy-app.vercel.app/manual.html
 
@@ -12,6 +12,8 @@ Limpia tus likes y tus playlists de Spotify una canción a la vez. Suena un peda
 
 - Revisa tus likes o cualquiera de tus playlists, canción por canción.
 - **Se queda**, **Fuera** o **Después** (la deja para el final sin decidir), con **Deshacer**.
+- **Cómo revisar**: el orden en que salen (como está la lista, más viejas, más recientes, por artista o al azar) y un **modo rápido** de 15 segundos.
+- **Resumen** al terminar: cuántas quedaron, salieron y se movieron, los artistas que más sacaste y las playlists que más recibieron.
 - **Agregar a** otras playlists con un toque, o **mover** la canción manteniendo presionado.
 - En la computadora, tres columnas: tus listas, la canción y los destinos, con volumen y modo enfoque (tecla F).
 - Lo que sacas se guarda primero en una playlist «Sweepy · Papelera», por si te arrepientes.

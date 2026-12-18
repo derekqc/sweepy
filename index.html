@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex" />
     <meta
       name="description"
-      content="Limpia tus likes y playlists de Spotify canción por canción, deslizando."
+      content="Ordena y limpia tus likes y playlists de Spotify canción por canción."
     />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icono.png" />
@@ -180,6 +180,14 @@
       ><svg class="marca" id="logo" aria-hidden="true"><use href="#marca" /></svg>
       <div id="cab"><b id="tituloCab">Sweepy</b><span id="falta"></span></div>
       <button
+        class="panel"
+        id="bOrd"
+        aria-label="Cómo revisar: orden y modo rápido"
+        title="Orden y modo rápido"
+      >
+        <svg><use href="#i-aj" /></svg>
+      </button>
+      <button
         class="panel solo-pc"
         id="bLado"
         aria-label="Mostrar u ocultar tus listas"
@@ -210,10 +218,10 @@
                   ><svg><use href="#i-ok" /></svg></i
               ></span>
             </div>
-            <h1>Limpia tu Spotify canción por canción</h1>
+            <h1>Pon en orden tu música de Spotify</h1>
             <p>
-              Escuchas, deslizas y tu lista queda como quieres. Tu avance se guarda solo y sigues
-              desde cualquier equipo.
+              Revisa tus likes y playlists canción por canción: decides qué se queda, qué sale y a
+              qué playlist va cada una. Tu avance se guarda solo y sigues desde cualquier equipo.
             </p>
           </div>
           <button class="p ancho" id="bCon">Conectar con Spotify</button>
@@ -342,6 +350,8 @@
         <section id="vFin" hidden>
           <h1 class="tt" id="finT"></h1>
           <p id="finP"></p>
+          <div class="nums" id="finN" hidden></div>
+          <div id="finTop" hidden></div>
           <div class="bot">
             <button class="p" id="bListo">Elegir otra lista</button
             ><button id="bFinDes">Deshacer la última</button>
@@ -416,6 +426,18 @@
       </p>
       <div class="dbot"><span></span><button class="p" id="gOk" autofocus>Entendido</button></div>
     </dialog>
+    <dialog id="dOrd" aria-labelledby="ordT">
+      <h2 id="ordT">Cómo revisar</h2>
+      <p class="sub">En qué orden salen las canciones que te faltan.</p>
+      <div id="ordL"></div>
+      <label class="ck"
+        ><input type="checkbox" id="ordRap" /><span
+          ><b>Modo rápido</b><br />Cada canción suena 15 segundos y, si no decides, pasa sola al
+          final.</span
+        ></label
+      >
+      <div class="dbot"><span></span><button class="p" id="ordOk">Listo</button></div>
+    </dialog>
     <dialog id="dAj" aria-labelledby="ajT">
       <h2 id="ajT">Ajustes</h2>
       <p class="sub">Se guardan en este equipo.</p>
@@ -440,6 +462,14 @@
           >Guardar lo que saco en «Sweepy · Papelera»</span
         ></label
       >
+      <div class="compartir">
+        <button id="ajCom">
+          <svg><use href="#i-com" /></svg>Compartir Sweepy
+        </button>
+        <small id="ajComT"
+          >Recuerda: cada amigo tiene que estar agregado en tu app de Spotify.</small
+        >
+      </div>
       <div class="dbot">
         <button id="ajSal">Desconectar</button><button class="p" id="ajOk">Listo</button>
       </div>

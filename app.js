@@ -806,6 +806,15 @@ $('bAj').onclick = () => {
   $('ajPap').checked = a.pap;
   $('dAj').showModal();
 };
+$('ajCom').onclick = async () => {
+  const url = location.origin + '/',
+    text = 'Sweepy: ordena y limpia tu Spotify canción por canción.';
+  try {
+    if (navigator.share) return await navigator.share({ title: 'Sweepy', text, url });
+    await navigator.clipboard.writeText(url);
+    $('ajComT').textContent = 'Link copiado.';
+  } catch {}
+};
 $('ajOk').onclick = () => {
   ls.set('ini', +$('ajIni').value);
   ls.set('dur', +$('ajDur').value);
@@ -836,15 +845,18 @@ async function abrir(s) {
     let url = '/me/tracks?limit=50';
     while (url) {
       const p = await api('GET', url);
-      for (const i of p.items || []) it.push(i.track);
+      for (const i of p.items || []) it.push(i.track && { ...i.track, added: i.added_at });
       $('cargaT').textContent = `Cargando ${s.n}… ${it.length} de ${p.total}`;
       url = p.next;
     }
   } else {
-    let url = `/playlists/${s.id}/items?limit=100&fields=${encodeURIComponent('next,total,items(item(uri,id,name,duration_ms,artists(name),album(images)))')}`;
+    let url = `/playlists/${s.id}/items?limit=100&fields=${encodeURIComponent('next,total,items(added_at,item(uri,id,name,duration_ms,artists(name),album(images)))')}`;
     while (url) {
       const p = await api('GET', url);
-      for (const i of p.items || []) it.push(i.item || i.track || null);
+      for (const i of p.items || []) {
+        const t = i.item || i.track;
+        it.push(t ? { ...t, added: i.added_at } : null);
+      }
       $('cargaT').textContent = `Cargando ${s.n}… ${it.length} de ${p.total ?? it.length}`;
       url = p.next;
     }
@@ -872,12 +884,15 @@ async function abrir(s) {
   for (const o of ops) if (o.s === s.id && o.u) ult[o.u] = o.k;
   const saltar = s.id === 'likes' && $('saltar').checked && !$('ckL').hidden,
     clave = (t) => norm(t.name) + '|' + norm(t.artists?.[0]?.name || '');
-  cola = tr.filter(
-    (t) =>
-      !hechos.has(t.uri) &&
-      !['si', 'no', 'mv'].includes(ult[t.uri]) &&
-      !(saltar && window.ya.has(clave(t))),
+  cola = ordenar(
+    tr.filter(
+      (t) =>
+        !hechos.has(t.uri) &&
+        !['si', 'no', 'mv'].includes(ult[t.uri]) &&
+        !(saltar && window.ya.has(clave(t))),
+    ),
   );
+  sesA = {};
   quit = new Set();
   hist = [];
   nSi = nNo = nMv = 0;
@@ -1033,7 +1048,7 @@ setInterval(async () => {
   } catch {}
 }, 4000);
 const limite = (d) => {
-  const x = aj().dur;
+  const x = rapido() ? 15 : aj().dur;
   return x ? Math.min(d - 1500, ini0 + x * 1000) : d - 1500;
 };
 function barra(p, d) {
@@ -1049,6 +1064,7 @@ setInterval(async () => {
     if (t0 && p > limite(act.duration_ms)) {
       pos0 = 0;
       t0 = 0;
+      if (rapido() && cola.length) return despues();
       iconoPausa(true, true);
       api('PUT', '/me/player/pause').catch(() => {});
     }
@@ -1059,6 +1075,7 @@ setInterval(async () => {
   if (!s) return;
   barra(s.position, s.duration);
   if (!s.paused && !acabo && s.position > limite(s.duration)) {
+    if (rapido() && cola.length) return despues();
     player.pause();
     iconoPausa(true, true);
   }
@@ -1283,6 +1300,58 @@ function deshacer() {
 $('bSi').onclick = () => decidir('si');
 $('bNo').onclick = () => decidir('no');
 $('bDes').onclick = deshacer;
+// ---- cómo revisar: orden y modo rápido ----
+let sesA = {};
+const rapido = () => ls.get('rap', false);
+const ORDENES = {
+  lista: 'Como está la lista',
+  viejas: 'Las que agregaste hace más tiempo',
+  nuevas: 'Las más recientes',
+  artista: 'Agrupadas por artista',
+  azar: 'Al azar',
+};
+function ordenar(c) {
+  const m = ls.get('ord', 'lista'),
+    f = (t) => Date.parse(t.added || '') || 0,
+    a = (t) => norm(t.artists?.[0]?.name || '');
+  const x = [...c];
+  if (m === 'viejas') x.sort((p, q) => f(p) - f(q));
+  else if (m === 'nuevas') x.sort((p, q) => f(q) - f(p));
+  else if (m === 'artista') x.sort((p, q) => a(p).localeCompare(a(q)) || p.pos - q.pos);
+  else if (m === 'azar')
+    for (let i = x.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [x[i], x[j]] = [x[j], x[i]];
+    }
+  else x.sort((p, q) => p.pos - q.pos);
+  return x;
+}
+function abrirOrden() {
+  const l = $('ordL'),
+    m = ls.get('ord', 'lista');
+  l.replaceChildren(
+    ...Object.entries(ORDENES).map(([k, t]) => {
+      const b = document.createElement('button');
+      b.className = 'op';
+      b.setAttribute('aria-pressed', k === m);
+      b.textContent = t;
+      b.onclick = () => {
+        ls.set('ord', k);
+        cola = ordenar(cola);
+        contar();
+        pintar();
+        abrirOrden();
+      };
+      return b;
+    }),
+  );
+  $('ordRap').checked = rapido();
+  if (!$('dOrd').open) $('dOrd').showModal();
+}
+$('bOrd').onclick = abrirOrden;
+$('ordRap').onchange = () => ls.set('rap', $('ordRap').checked);
+$('ordOk').onclick = () => $('dOrd').close();
+
 // Después: la canción va al final de la cola sin decidir nada; vuelve a salir más tarde.
 function despues() {
   if (!act || ocupado || !cola.length) {
@@ -1386,12 +1455,72 @@ function fin() {
   ver('vFin');
   $('falta').textContent = '';
   $('finT').textContent = `Terminaste ${src.n}`;
-  const partes = [`dejaste ${nSi}`, `sacaste ${nNo}`, ...(nMv ? [`moviste ${nMv}`] : [])];
-  $('finP').textContent =
-    nSi || nNo || nMv
-      ? `En esta vuelta ${partes.join(', ')}.` +
-        (nNo && aj().pap ? ` Lo que sacaste está en «${N_PAP}».` : '')
-      : 'No queda nada por revisar en esta lista.';
+  const agr = Object.values(sesA).reduce((a, b) => a + b, 0),
+    hubo = nSi || nNo || nMv || agr;
+  $('finP').textContent = hubo
+    ? nNo && aj().pap
+      ? `Lo que sacaste está en «${N_PAP}», por si cambias de opinión.`
+      : 'Así quedó esta vuelta.'
+    : 'No queda nada por revisar en esta lista.';
+  const g = $('finN');
+  g.replaceChildren();
+  g.hidden = !hubo;
+  for (const [v, t, c] of [
+    [nSi, 'se quedaron', 'si'],
+    [nNo, 'sacaste', 'no'],
+    [nMv, 'moviste', ''],
+    [agr, 'agregaste a otras', ''],
+  ]) {
+    const d = document.createElement('div'),
+      b = document.createElement('b'),
+      sm = document.createElement('small');
+    d.className = 'num ' + c;
+    b.textContent = v;
+    sm.textContent = t;
+    d.append(b, sm);
+    g.append(d);
+  }
+  // Los artistas que más sacaste y las playlists que más recibieron.
+  const cuenta = (pares) =>
+    Object.entries(pares.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), {}))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+  const fuera = cuenta(hist.filter((h) => h.v === 'no').map((h) => h.t.artists?.[0]?.name || '?')),
+    dest = Object.entries(sesA)
+      .concat(
+        cuenta(
+          hist
+            .filter((h) => h.v === 'mv')
+            .map((h) => pls.find((p) => p.id === h.o.d)?.n || 'otra lista'),
+        ),
+      )
+      .filter((x) => x[1] > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+  const top = $('finTop');
+  top.replaceChildren();
+  for (const [tit, xs] of [
+    ['Artistas que más sacaste', fuera],
+    ['Playlists que más recibieron', dest],
+  ]) {
+    if (!xs.length) continue;
+    const s = document.createElement('section'),
+      h = document.createElement('h3'),
+      ul = document.createElement('ul');
+    h.textContent = tit;
+    for (const [n, c] of xs) {
+      const li = document.createElement('li'),
+        a = document.createElement('span'),
+        b = document.createElement('b');
+      a.textContent = n;
+      b.textContent = c;
+      li.append(a, b);
+      ul.append(li);
+    }
+    s.append(h, ul);
+    top.append(s);
+  }
+  top.hidden = !top.children.length;
   $('bFinDes').hidden = !hist.length;
 }
 $('bFinDes').onclick = deshacer;
@@ -1566,6 +1695,7 @@ async function alternar(p) {
       nuevas.delete(id);
       p.c--;
       di(`Saqué «${t.name}» de ${p.n}`);
+      sesA[p.n] = Math.max(0, (sesA[p.n] || 0) - 1);
     } else if (esta(p, t)) di(`«${t.name}» ya estaba en ${p.n}`);
     else {
       await api('POST', `/playlists/${p.id}/items`, { uris: [t.uri] });
@@ -1575,6 +1705,7 @@ async function alternar(p) {
       nuevas.add(id);
       p.c++;
       di(`Agregué «${t.name}» a ${p.n}`);
+      sesA[p.n] = (sesA[p.n] || 0) + 1;
     }
   } catch (e) {
     di('');
