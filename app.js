@@ -667,6 +667,7 @@ function mostrarListas() {
   ver('vLis');
   pintarFuentes();
   pintarInicio();
+  chequearSp();
 }
 $('busF').oninput = pintarFuentes;
 
@@ -964,7 +965,7 @@ async function sonar() {
       position_ms: ini0,
     });
   try {
-    if (MOVIL && !dev && !(await buscarDev())) return;
+    if (MOVIL && !dev && !(await esperarDev(2))) return;
     for (let i = 0; ; i++) {
       if (n !== turno) return;
       try {
@@ -1095,9 +1096,27 @@ async function despierta() {
     luz = await navigator.wakeLock?.request('screen');
   } catch {}
 }
-document.addEventListener('visibilitychange', () => {
+// Al volver de Spotify, Spotify tarda un poco en aparecer como equipo: se busca varias veces.
+async function esperarDev(n = 4) {
+  for (let i = 0; i < n && !dev; i++) {
+    if (i) await new Promise((f) => setTimeout(f, 1200));
+    try {
+      await buscarDev();
+    } catch {}
+  }
+  return dev;
+}
+async function chequearSp() {
+  if (!MOVIL || $('vLis').hidden) return;
+  $('spAv').hidden = !!(await esperarDev(1));
+}
+document.addEventListener('visibilitychange', async () => {
   if (document.hidden) return;
   procesar();
+  if (MOVIL && !$('vLis').hidden) {
+    await esperarDev();
+    return chequearSp();
+  }
   if (!MOVIL || !act || $('vSwipe').hidden) return;
   despierta();
   if (!dev || fallo) sonar();

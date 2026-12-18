@@ -419,6 +419,7 @@ details input {
   flex-direction: column;
   align-items: center;
 }
+#spAv,
 #sinDev {
   text-align: center;
   background: var(--c);
@@ -427,6 +428,7 @@ details input {
   margin-bottom: 14px;
   width: 100%;
 }
+#spAv p,
 #sinDev p {
   margin: 0 0 10px;
 }
@@ -1159,4 +1161,7 @@ dialog .sub {
 }
 .pc:not(.swipe) #bDer {
   display: none !important;
+}
+#spAv {
+  margin-top: 12px;
 }
