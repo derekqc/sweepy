@@ -163,7 +163,7 @@ async function token() {
 // ---- API (simulada en ?demo) ----
 // Cuando Spotify frena (429), TODOS los pedidos esperan juntos hasta que pase el freno,
 // en vez de seguir insistiendo cada uno por su lado (eso alarga el castigo).
-let freno = 0;
+let freno = +(localStorage.getItem(P + 'cuota') || 0);
 const frenado = () => Date.now() < freno;
 async function api(m, ruta, body) {
   if (DEMO) return demo(m, ruta, body);
@@ -172,7 +172,7 @@ async function api(m, ruta, body) {
       const w = freno - Date.now();
       if (w > 90000)
         throw Error(
-          `Spotify frenó a Sweepy por muchos pedidos. Prueba en ${Math.ceil(w / 60000)} min.`,
+          `Spotify tiene frenada a Sweepy por exceso de pedidos. Vuelve a intentar en ${Math.ceil(w / 60000)} min; antes de eso Sweepy no le pide nada.`,
         );
       await new Promise((f) => setTimeout(f, w));
     }
@@ -185,14 +185,22 @@ async function api(m, ruta, body) {
       body: body ? JSON.stringify(body) : undefined,
     });
     if (r.status === 429) {
-      const s = Math.max(5, +(r.headers.get('Retry-After') || 0) || 10 * 2 ** i);
+      // El navegador casi nunca puede leer Retry-After (Spotify no lo expone), así que no se inventa
+      // un tiempo: sin el dato se espera 10 s, 20 s, 40 s…
+      const ra = +(r.headers.get('Retry-After') || 0),
+        s = Math.max(5, ra || 10 * 2 ** i);
       freno = Math.max(freno, Date.now() + s * 1000);
-      // Cuota agotada (no es el límite de unos segundos): no sirve reintentar, se avisa y se espera.
       const txt = await r.text().catch(() => '');
       if (/quota/i.test(txt)) {
-        const h = s >= 3600 ? `${Math.ceil(s / 3600)} h` : `${Math.ceil(s / 60)} min`;
+        // Cuota agotada: reintentar no sirve y solo alarga el castigo. Se frena todo 30 min.
+        freno = Math.max(freno, Date.now() + Math.max(ra, 1800) * 1000);
+        localStorage.setItem(P + 'cuota', String(freno));
         throw Error(
-          `Se acabó la cuota de pedidos de Sweepy en Spotify (la comparten todos sus usuarios). Se renueva sola en unas ${h}; mientras, cierra Sweepy.`,
+          'Spotify agotó la cuota de pedidos de Sweepy (la comparten todos sus usuarios). ' +
+            (ra
+              ? `Se renueva en unas ${ra >= 3600 ? Math.ceil(ra / 3600) + ' h' : Math.ceil(ra / 60) + ' min'}.`
+              : 'Spotify no dice cuándo se renueva; suele ser en unas horas, a lo mucho un día.') +
+            ' Cierra Sweepy y vuelve más tarde.',
         );
       }
       continue;
@@ -2001,7 +2009,7 @@ $('bNue').onclick = async () => {
     else ver('vLogin');
   } catch (e) {
     if (!tok && !DEMO) ver('vLogin');
-    else cargando('No pude cargar. Recarga la página para intentar de nuevo.');
+    else cargando('No pude cargar. El motivo está en el aviso de arriba.');
     avisar(e.message);
   }
 })();
