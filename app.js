@@ -187,6 +187,14 @@ async function api(m, ruta, body) {
     if (r.status === 429) {
       const s = Math.max(5, +(r.headers.get('Retry-After') || 0) || 10 * 2 ** i);
       freno = Math.max(freno, Date.now() + s * 1000);
+      // Cuota agotada (no es el límite de unos segundos): no sirve reintentar, se avisa y se espera.
+      const txt = await r.text().catch(() => '');
+      if (/quota/i.test(txt)) {
+        const h = s >= 3600 ? `${Math.ceil(s / 3600)} h` : `${Math.ceil(s / 60)} min`;
+        throw Error(
+          `Se acabó la cuota de pedidos de Sweepy en Spotify (la comparten todos sus usuarios). Se renueva sola en unas ${h}; mientras, cierra Sweepy.`,
+        );
+      }
       continue;
     }
     if (r.status === 401 && i < 2) {
