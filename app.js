@@ -56,10 +56,13 @@ let player = null,
   corriendo = false,
   err = null,
   tRe = null,
-  acabo = false;
+  acabo = false,
+  fallo = false,
+  activado = false;
 const aj = () => ({ ini: +ls.get('ini', 0.3), dur: +ls.get('dur', 0), pap: ls.get('pap', true) });
 function ver(v) {
   VISTAS.forEach((x) => ($(x).hidden = x !== v));
+  document.documentElement.classList.toggle('swipe', v === 'vSwipe');
   const dentro = v === 'vSwipe' || v === 'vFin';
   $('atras').hidden = !dentro;
   $('logo').style.display = dentro ? 'none' : '';
@@ -471,6 +474,7 @@ async function agregarA(id, u) {
   if (!S.has(u)) {
     await api('POST', `/playlists/${id}/items`, { uris: [u] });
     S.add(u);
+    if (pap?.id === id) pap.c = (pap.c || 0) + 1;
     const p = pls.find((x) => x.id === id);
     if (p) p.c++;
   }
@@ -641,6 +645,7 @@ function fila(s, total) {
     fu.append(a);
   }
   b.append(im, fu);
+  b.classList.toggle('act', !!act && src?.id === s.id);
   b.onclick = () =>
     abrir(s).catch((e) => {
       avisar(e.message);
@@ -649,17 +654,104 @@ function fila(s, total) {
   li.append(b);
   return li;
 }
-function mostrarListas() {
-  ver('vLis');
+function pintarFuentes() {
   const q = norm($('busF').value || '');
-  $('busF').hidden = pls.length < 8;
+  $('busF').hidden = !esPC() && pls.length < 8;
   $('ckL').hidden = !window.ya?.size;
   $('fuentes').replaceChildren(
     ...(q ? [] : [fila({ id: 'likes', n: 'Mis likes' }, likesTotal)]),
     ...pls.filter((p) => norm(p.n).includes(q)).map((p) => fila(p, p.c)),
   );
 }
-$('busF').oninput = mostrarListas;
+function mostrarListas() {
+  ver('vLis');
+  pintarFuentes();
+  pintarInicio();
+}
+$('busF').oninput = pintarFuentes;
+
+// Inicio: seguir con la última lista y los números de tu avance.
+function pintarInicio() {
+  const c = $('inicio'),
+    aMedias = Object.values(revs).filter((r) => r.c > 0),
+    revisadas = aMedias.reduce((a, r) => a + r.c, 0),
+    u = ls.get('ult', null),
+    s =
+      u === 'likes' ? { id: 'likes', n: 'Mis likes', c: likesTotal } : pls.find((p) => p.id === u);
+  c.replaceChildren();
+  if (s) {
+    const b = document.createElement('button'),
+      tx = document.createElement('span'),
+      n = document.createElement('b'),
+      sm = document.createElement('small'),
+      falta = Math.max(0, (s.c ?? 0) - (revs[s.id]?.c || 0));
+    b.className = 'seguir';
+    n.textContent = 'Seguir con ' + s.n;
+    sm.textContent = falta ? `Te faltan unas ${falta} canciones` : 'Ábrela para ver si queda algo';
+    tx.append(n, sm);
+    b.append(fila(s, s.c ?? 0).querySelector('.mini-img'), tx);
+    b.onclick = () =>
+      abrir(s).catch((e) => {
+        avisar(e.message);
+        mostrarListas();
+      });
+    c.append(b);
+  }
+  if (revisadas || pap?.c) {
+    const g = document.createElement('div');
+    g.className = 'nums';
+    for (const [v, t] of [
+      [revisadas, revisadas === 1 ? 'canción revisada' : 'canciones revisadas'],
+      [aMedias.length, aMedias.length === 1 ? 'lista a medias' : 'listas a medias'],
+      [pap?.c || 0, 'en la papelera'],
+    ]) {
+      const d = document.createElement('div'),
+        b = document.createElement('b'),
+        sm = document.createElement('small');
+      d.className = 'num';
+      b.textContent = v.toLocaleString('es');
+      sm.textContent = t;
+      d.append(b, sm);
+      g.append(d);
+    }
+    c.append(g);
+  }
+}
+
+// ---- columnas en la computadora ----
+const mqPC = matchMedia('(min-width: 900px)'),
+  mqAncho = matchMedia('(min-width: 1200px)');
+const esPC = () => !MOVIL && mqPC.matches;
+function acomodar() {
+  const pc = esPC(),
+    h = document.documentElement;
+  h.classList.toggle('pc', pc);
+  const destino = pc ? $('lado') : $('vLis');
+  destino.append($('busF'), $('fuentes'), $('pieL'));
+  h.classList.toggle('sinL', pc && ls.get('sinL', false));
+  h.classList.toggle('sinR', pc && ls.get('sinR', !mqAncho.matches));
+  if (listo) pintarFuentes();
+}
+mqPC.addEventListener('change', acomodar);
+mqAncho.addEventListener('change', acomodar);
+function panel(k, v) {
+  const h = document.documentElement,
+    x = v ?? !h.classList.contains(k);
+  h.classList.toggle(k, x);
+  ls.set(k, x);
+}
+$('bLado').onclick = () => panel('sinL');
+$('bDer').onclick = () => panel('sinR');
+addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'f' || !esPC() || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+  if (document.querySelector('dialog[open]')) return;
+  const h = document.documentElement,
+    ocultar = !(h.classList.contains('sinL') && h.classList.contains('sinR'));
+  panel('sinL', ocultar);
+  panel('sinR', ocultar);
+});
+acomodar();
 $('atras').onclick = () => {
   if (ocupado) return;
   turno++;
@@ -706,7 +798,10 @@ $('ajSal').onclick = () => {
 
 // ---- abrir una lista ----
 async function abrir(s) {
+  turno++;
+  parar();
   src = s;
+  ls.set('ult', s.id);
   cargando(`Cargando ${s.n}…`);
   const it = [];
   if (s.id === 'likes') {
@@ -763,6 +858,7 @@ async function abrir(s) {
   despierta();
   if (!DEMO && !MOVIL && !player) iniPlayer();
   sig();
+  if (esPC()) pintarFuentes();
 }
 
 // ---- reproductor ----
@@ -774,14 +870,23 @@ function iniPlayer() {
         token()
           .then(cb)
           .catch((e) => avisar(e.message)),
-      volume: 0.6,
+      volume: ls.get('vol', 60) / 100,
     });
     player.addListener('ready', ({ device_id }) => {
       dev = device_id;
       avisar('');
+      if ($('msg').dataset.rep) $('msg').textContent = $('msg').dataset.rep = '';
       if (act && !$('vSwipe').hidden) sonar();
     });
-    player.addListener('not_ready', () => (dev = null));
+    // Si la PC se suspende o se corta la red, el reproductor se cae: se vuelve a conectar solo.
+    player.addListener('not_ready', () => {
+      dev = null;
+      aviso('Reconectando el reproductor…');
+      setTimeout(() => player.connect(), 1500);
+    });
+    player.addListener('player_state_changed', (st) => {
+      if (st && !acabo && st.track_window?.current_track?.uri === act?.uri) iconoPausa(st.paused);
+    });
     player.addListener('initialization_error', () =>
       avisar('Este navegador no puede reproducir Spotify. Prueba en Edge o Chrome.'),
     );
@@ -796,11 +901,23 @@ function iniPlayer() {
     );
     player.connect();
   };
+  // El navegador no deja sonar audio hasta que la persona hace clic: se activa con el primer gesto.
+  const activar = () => {
+    if (activado || !player?.activateElement) return;
+    activado = true;
+    player.activateElement().catch(() => (activado = false));
+  };
+  addEventListener('pointerdown', activar, true);
+  addEventListener('keydown', activar, true);
   const s = document.createElement('script');
   s.src = 'https://sdk.scdn.co/spotify-player.js';
   s.onerror = () =>
     avisar('Se bloqueó el reproductor de Spotify. Si usas Brave, baja el escudo en esta página.');
   document.head.append(s);
+}
+function aviso(t) {
+  $('msg').textContent = t;
+  $('msg').dataset.rep = t ? '1' : '';
 }
 // En el celular la página solo controla la app de Spotify (Spotify Connect).
 let pos0 = 0,
@@ -827,13 +944,19 @@ async function buscarDev() {
   return dev;
 }
 async function sonar() {
-  if ((DEMO && !MOVIL) || !act || (!MOVIL && !dev)) return;
+  if ((DEMO && !MOVIL) || !act) return;
+  if (!MOVIL && !dev) {
+    aviso('Conectando el reproductor…');
+    if (!player && !DEMO) iniPlayer();
+    return;
+  }
   const n = ++turno,
     t = act;
   ini0 = pos0 = Math.floor(t.duration_ms * aj().ini);
   t0 = 0;
   acabo = false;
-  await new Promise((f) => setTimeout(f, MOVIL ? 350 : 250));
+  // Espera corta: si pasas canciones rápido, solo suena la última.
+  await new Promise((f) => setTimeout(f, MOVIL ? 200 : 120));
   if (n !== turno) return;
   const toca = () =>
     api('PUT', '/me/player/play?device_id=' + encodeURIComponent(dev), {
@@ -842,22 +965,45 @@ async function sonar() {
     });
   try {
     if (MOVIL && !dev && !(await buscarDev())) return;
-    if (n !== turno) return;
-    try {
-      await toca();
-    } catch (e) {
-      if (!MOVIL || e.st !== 404) throw e;
-      if (!(await buscarDev()) || n !== turno) return;
-      await toca();
+    for (let i = 0; ; i++) {
+      if (n !== turno) return;
+      try {
+        await toca();
+        break;
+      } catch (e) {
+        if (i >= 2) throw e;
+        if (e.st === 404) {
+          // El equipo no está activo: en el celular se busca de nuevo, en la PC se le pasa el sonido.
+          if (MOVIL) {
+            if (!(await buscarDev())) return;
+          } else await api('PUT', '/me/player', { device_ids: [dev], play: false });
+        } else if (!(e.st >= 500) && e.st !== undefined) throw e;
+        await new Promise((f) => setTimeout(f, 600 * (i + 1)));
+      }
     }
     if (n !== turno) return;
     t0 = Date.now();
+    fallo = false;
+    if ($('msg').dataset.rep) aviso('');
     iconoPausa(false);
   } catch (e) {
-    if (n === turno) avisar('No pudo sonar esta canción. ' + e.message);
+    if (n !== turno) return;
+    fallo = true;
+    avisar('No pudo sonar esta canción. ' + e.message);
   }
 }
 const posEst = () => pos0 + (t0 ? Date.now() - t0 : 0);
+// En el celular se pregunta a Spotify cada 4 s qué está sonando, para que la barra y la pausa sean reales.
+setInterval(async () => {
+  if (!MOVIL || DEMO || !act || $('vSwipe').hidden || document.hidden || !dev) return;
+  try {
+    const st = await api('GET', '/me/player');
+    if (!st || st.item?.uri !== act.uri) return;
+    pos0 = st.progress_ms;
+    t0 = st.is_playing ? Date.now() : 0;
+    if (!acabo) iconoPausa(!st.is_playing);
+  } catch {}
+}, 4000);
 const limite = (d) => {
   const x = aj().dur;
   return x ? Math.min(d - 1500, ini0 + x * 1000) : d - 1500;
@@ -932,6 +1078,12 @@ async function pausa() {
   }
 }
 $('bPau').onclick = pausa;
+$('vol').value = ls.get('vol', 60);
+$('vol').oninput = () => {
+  const v = +$('vol').value;
+  ls.set('vol', v);
+  player?.setVolume(v / 100);
+};
 $('bRei').onclick = () => {
   dev = null;
   sonar();
@@ -948,7 +1100,7 @@ document.addEventListener('visibilitychange', () => {
   procesar();
   if (!MOVIL || !act || $('vSwipe').hidden) return;
   despierta();
-  if (!dev) sonar();
+  if (!dev || fallo) sonar();
 });
 
 // ---- color del álbum ----
@@ -1213,7 +1365,65 @@ function pintarChips() {
     b.disabled = !!act && enCurso.has(p.id + act.uri);
   });
   bt('Otra playlist…', () => abrirDlg('agregar'));
+  pintarDer();
 }
+function pintarDer() {
+  if (!esPC()) return;
+  const q = norm($('busD').value || ''),
+    f = fijas(),
+    resto = mis().filter((p) => !f.includes(p)),
+    lista = [...f, ...resto].filter((p) => norm(p.n).includes(q));
+  $('desL').replaceChildren(
+    ...lista.map((p) => {
+      const li = document.createElement('li'),
+        b = document.createElement('button'),
+        m = document.createElement('button'),
+        nom = document.createElement('span'),
+        i = f.indexOf(p),
+        si = act && esta(p, act);
+      b.className = 'd';
+      b.classList.toggle('en', !!si);
+      b.setAttribute('aria-pressed', !!si);
+      b.disabled = !!act && enCurso.has(p.id + act.uri);
+      if (i >= 0) {
+        const k = document.createElement('kbd');
+        k.textContent = i + 1;
+        b.append(k);
+      }
+      nom.textContent = (si ? '✓ ' : '+ ') + p.n;
+      b.append(nom);
+      b.title = 'Agregar a ' + p.n;
+      b.onclick = () => alternar(p);
+      m.className = 'mv';
+      m.title = 'Mover a ' + p.n;
+      m.setAttribute('aria-label', 'Mover a ' + p.n);
+      m.innerHTML = '<svg><use href="#i-mov"/></svg>';
+      m.onclick = () => mover(p);
+      li.append(b, m);
+      return li;
+    }),
+  );
+  $('sigL').replaceChildren(
+    ...cola.slice(0, 3).map((t) => {
+      const li = document.createElement('li'),
+        im = document.createElement('img'),
+        tx = document.createElement('span'),
+        n = document.createElement('b'),
+        a = document.createElement('small'),
+        u = t.album?.images?.at(-1)?.url || portada(t);
+      im.alt = '';
+      if (u) im.src = u;
+      n.textContent = t.name;
+      a.textContent = t.artists.map((x) => x.name).join(', ');
+      tx.append(n, a);
+      li.append(im, tx);
+      return li;
+    }),
+  );
+  if (!cola.length) $('sigL').innerHTML = '<li class="nada">Es la última de la lista.</li>';
+  $('sesP').textContent = `${nSi} se quedan · ${nNo} fuera · ${nMv} movidas`;
+}
+$('busD').oninput = pintarDer;
 async function leer(p) {
   if (cont[p.id]) return;
   const x = { u: new Set(), k: new Set() };

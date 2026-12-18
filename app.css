@@ -765,3 +765,398 @@ dialog .sub {
     animation: none;
   }
 }
+
+/* ---- columnas en la computadora ---- */
+.solo-pc {
+  display: none !important;
+}
+#lado,
+#der {
+  display: none;
+}
+#lado h3,
+#der h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--s);
+}
+.panel {
+  background: none;
+  border: 0;
+  padding: 8px;
+  color: var(--s);
+  border-radius: 10px;
+}
+.panel svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.panel:hover {
+  color: var(--t);
+  background: var(--c);
+}
+.pc .solo-pc {
+  display: revert !important;
+}
+.pc header {
+  max-width: none;
+  padding-inline: 20px;
+  border-bottom: 1px solid color-mix(in oklab, var(--l) 60%, transparent);
+}
+.pc #aviso {
+  max-width: 640px;
+  margin-top: 10px;
+}
+.pc #marco {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr) 310px;
+  min-height: 0;
+}
+.pc.sinL.swipe #marco {
+  grid-template-columns: 0 minmax(0, 1fr) 310px;
+}
+.pc.sinR #marco,
+.pc:not(.swipe) #marco {
+  grid-template-columns: 290px minmax(0, 1fr) 0;
+}
+.pc.sinL.sinR.swipe #marco {
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+}
+.pc #lado,
+.pc #der {
+  display: block;
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 58px);
+  overflow: auto;
+  padding: 18px 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--l) transparent;
+}
+.pc #lado {
+  border-right: 1px solid color-mix(in oklab, var(--l) 60%, transparent);
+  background: color-mix(in oklab, var(--f) 70%, transparent);
+}
+.pc #der {
+  border-left: 1px solid color-mix(in oklab, var(--l) 60%, transparent);
+  background: color-mix(in oklab, var(--f) 70%, transparent);
+}
+.pc.sinL.swipe #lado,
+.pc.sinR #der,
+.pc:not(.swipe) #der {
+  display: none;
+}
+.pc main {
+  max-width: 680px;
+  padding-top: 20px;
+}
+.pc #lado #busF {
+  margin: 0 0 6px;
+}
+.pc #lado #fuentes {
+  margin: 0;
+}
+.pc #lado #fuentes button {
+  padding: 6px;
+  gap: 10px;
+  font-size: 14px;
+}
+.pc #lado .mini-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+}
+.pc #lado .fu small {
+  font-size: 12px;
+}
+.pc #lado .av {
+  margin-top: 5px;
+  height: 3px;
+}
+.pc #lado .barraPie {
+  flex-direction: column;
+  align-items: flex-start;
+}
+#fuentes button.act {
+  background: var(--c2);
+  box-shadow: inset 3px 0 0 var(--si);
+}
+.pc #chips {
+  display: none;
+}
+.pc .mesa {
+  width: min(100%, 52vh, 440px);
+}
+.pc #vSwipe {
+  padding-top: 6px;
+}
+.vol {
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 260px);
+  margin: 2px auto 0;
+  color: var(--s);
+}
+.pc .vol {
+  display: flex !important;
+}
+.vol svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.vol input {
+  flex: 1;
+  accent-color: var(--si);
+  height: 4px;
+}
+
+.pc:not(.swipe) #bLado {
+  display: none !important;
+}
+
+/* panel derecho */
+#desL,
+#sigL {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+}
+#desL li {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+#desL button {
+  font-size: 14px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+#desL .d {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: none;
+  border-color: transparent;
+}
+#desL .d:hover {
+  background: var(--c);
+}
+#desL .d span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#desL .d.en {
+  color: var(--si);
+  background: color-mix(in oklab, var(--si) 10%, transparent);
+}
+#desL kbd {
+  font: 600 12px/1 system-ui;
+  color: var(--s);
+  border: 1px solid var(--l);
+  border-radius: 5px;
+  padding: 3px 5px;
+  flex: none;
+}
+#desL .mv {
+  flex: none;
+  padding: 6px 8px;
+  background: none;
+  border-color: transparent;
+  color: var(--s);
+}
+#desL .mv:hover {
+  color: var(--t);
+  background: var(--c);
+}
+#desL .mv svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+#der #busD {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.pista {
+  font-size: 12px;
+  color: var(--s);
+  margin: -8px 0 18px;
+}
+.pista svg {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+#sigL li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+#sigL li + li {
+  opacity: 0.65;
+}
+#sigL li + li + li {
+  opacity: 0.45;
+}
+#sigL img {
+  width: 38px;
+  height: 38px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex: none;
+  background: var(--c2);
+}
+#sigL span {
+  min-width: 0;
+}
+#sigL b,
+#sigL small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#sigL small {
+  color: var(--s);
+}
+#sigL .nada {
+  color: var(--s);
+}
+#sesP {
+  font-size: 14px;
+  color: var(--s);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* inicio */
+#inicio {
+  margin: 14px 0 6px;
+}
+.seguir {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, color-mix(in oklab, var(--si) 18%, var(--c)), var(--c));
+  border: 1px solid color-mix(in oklab, var(--si) 35%, var(--l));
+}
+.seguir .mini-img {
+  width: 64px;
+  height: 64px;
+}
+.seguir b {
+  display: block;
+  font-size: 17px;
+}
+.seguir small {
+  color: var(--s);
+  font-size: 14px;
+}
+.nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.num {
+  background: var(--c);
+  border-radius: 14px;
+  padding: 12px;
+}
+.num b {
+  display: block;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.num small {
+  color: var(--s);
+  font-size: 13px;
+}
+.pc #vLis .tt {
+  font-size: 30px;
+}
+.pc .seguir {
+  padding: 16px;
+}
+.pc .seguir .mini-img {
+  width: 88px;
+  height: 88px;
+}
+.pc .seguir b {
+  font-size: 20px;
+}
+.pc .num b {
+  font-size: 32px;
+}
+
+/* celular horizontal: portada a un lado, controles al otro */
+@media (orientation: landscape) and (max-height: 520px) {
+  header {
+    min-height: 44px;
+    padding-block: 4px;
+    max-width: 900px;
+  }
+  main {
+    max-width: 900px;
+  }
+  .swipe #vSwipe {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 22px;
+    align-content: center;
+    align-items: center;
+  }
+  .swipe #vSwipe > * {
+    grid-column: 2;
+  }
+  .swipe #vSwipe > .mesa {
+    grid-column: 1;
+    grid-row: 1 / span 8;
+    width: min(48vh, 260px);
+  }
+  .swipe #tit {
+    font-size: 18px;
+  }
+  .swipe .acc {
+    margin-top: 4px;
+  }
+  .swipe .tec {
+    display: none;
+  }
+  #fuentes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 12px;
+  }
+}
+.pc #lado {
+  grid-column: 1;
+  grid-row: 1;
+}
+.pc main {
+  grid-column: 2;
+  grid-row: 1;
+}
+.pc #der {
+  grid-column: 3;
+  grid-row: 1;
+}
+.pc:not(.swipe) #bDer {
+  display: none !important;
+}

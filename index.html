@@ -97,6 +97,30 @@
             stroke-linecap="round"
           />
         </symbol>
+        <symbol id="i-pl" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="M9 4v16" />
+          </g>
+        </symbol>
+        <symbol id="i-pr" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="M15 4v16" />
+          </g>
+        </symbol>
+        <symbol id="i-vol" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 9.5v5h4l5 4v-13l-5 4z" />
+            <path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11" />
+          </g>
+        </symbol>
         <symbol id="marca" viewBox="0 0 32 32">
           <rect
             x="5"
@@ -131,144 +155,185 @@
       <button id="atras" aria-label="Volver a mis listas" hidden>‹</button
       ><svg class="marca" id="logo" aria-hidden="true"><use href="#marca" /></svg>
       <div id="cab"><b id="tituloCab">Sweepy</b><span id="falta"></span></div>
+      <button
+        class="panel solo-pc"
+        id="bLado"
+        aria-label="Mostrar u ocultar tus listas"
+        title="Tus listas"
+      >
+        <svg><use href="#i-pl" /></svg>
+      </button>
       <span id="est" role="status" hidden><i></i><span id="estT"></span></span>
+      <button
+        class="panel solo-pc"
+        id="bDer"
+        aria-label="Mostrar u ocultar el panel de destinos"
+        title="Destinos"
+      >
+        <svg><use href="#i-pr" /></svg>
+      </button>
     </header>
     <div id="aviso" role="alert" hidden></div>
-    <main>
-      <section id="vLogin" hidden>
-        <div class="hero">
-          <div class="pila" aria-hidden="true">
-            <span class="a"></span
-            ><span class="b"
-              ><i
-                ><svg><use href="#i-ok" /></svg></i
-            ></span>
+    <div id="marco">
+      <aside id="lado" aria-label="Tus listas"><h3>Tus listas</h3></aside>
+      <main>
+        <section id="vLogin" hidden>
+          <div class="hero">
+            <div class="pila" aria-hidden="true">
+              <span class="a"></span
+              ><span class="b"
+                ><i
+                  ><svg><use href="#i-ok" /></svg></i
+              ></span>
+            </div>
+            <h1>Limpia tu Spotify canción por canción</h1>
+            <p>
+              Escuchas, deslizas y tu lista queda como quieres. Tu avance se guarda solo y sigues
+              desde cualquier equipo.
+            </p>
           </div>
-          <h1>Limpia tu Spotify canción por canción</h1>
-          <p>
-            Escuchas, deslizas y tu lista queda como quieres. Tu avance se guarda solo y sigues
-            desde cualquier equipo.
+          <button class="p ancho" id="bCon">Conectar con Spotify</button>
+          <p class="pie">
+            Necesitas Spotify Premium para escuchar. <a href="manual.html">Manual</a> ·
+            <a href="privacidad.html">Privacidad</a>
           </p>
-        </div>
-        <button class="p ancho" id="bCon">Conectar con Spotify</button>
-        <p class="pie">
-          Necesitas Spotify Premium para escuchar. <a href="manual.html">Manual</a> ·
-          <a href="privacidad.html">Privacidad</a>
-        </p>
-        <details>
-          <summary>Usar otro Client ID</summary>
+          <details>
+            <summary>Usar otro Client ID</summary>
+            <input
+              type="text"
+              id="cid"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Client ID"
+            />
+            <p>La Redirect URI de esa app debe ser <code id="ruri"></code></p>
+          </details>
+        </section>
+        <section id="vCarga">
+          <div>
+            <div class="rueda"></div>
+            <span id="cargaT">Cargando…</span>
+          </div>
+        </section>
+        <section id="vLis" hidden>
+          <h1 class="tt">¿Qué quieres limpiar?</h1>
+          <p class="sub" id="hola">Elige una lista. Lo que saques va a la papelera de Sweepy.</p>
+          <div id="inicio"></div>
+          <label class="ck" id="ckL" hidden
+            ><input type="checkbox" id="saltar" checked /><span
+              >En mis likes, saltar las que también tengo en Apple Music</span
+            ></label
+          >
           <input
-            type="text"
-            id="cid"
-            autocomplete="off"
-            spellcheck="false"
-            aria-label="Client ID"
+            type="search"
+            id="busF"
+            placeholder="Buscar playlist"
+            aria-label="Buscar playlist"
+            hidden
           />
-          <p>La Redirect URI de esa app debe ser <code id="ruri"></code></p>
-        </details>
-      </section>
-      <section id="vCarga">
-        <div>
-          <div class="rueda"></div>
-          <span id="cargaT">Cargando…</span>
-        </div>
-      </section>
-      <section id="vLis" hidden>
-        <h1 class="tt">¿Qué quieres limpiar?</h1>
-        <p class="sub" id="hola">Elige una lista. Lo que saques va a la papelera de Sweepy.</p>
-        <label class="ck" id="ckL" hidden
-          ><input type="checkbox" id="saltar" checked /><span
-            >En mis likes, saltar las que también tengo en Apple Music</span
-          ></label
-        >
+          <ul id="fuentes"></ul>
+          <div class="barraPie" id="pieL">
+            <button class="link" id="bAj">
+              <svg><use href="#i-aj" /></svg>Ajustes</button
+            ><a class="link" id="bPap" target="_blank" rel="noopener" hidden
+              ><svg><use href="#i-pap" /></svg>Papelera</a
+            ><button class="link" id="bGuia">
+              <svg><use href="#i-guia" /></svg>Cómo funciona
+            </button>
+          </div>
+        </section>
+        <section id="vSwipe" hidden>
+          <div id="sinDev" role="status" hidden>
+            <p>
+              No encuentro Spotify en tu celular. Ábrelo, dale play a cualquier canción y vuelve.
+            </p>
+            <a class="enl" id="abrSp" href="spotify:">Abrir Spotify</a>
+            <button id="bRei">Ya volví</button>
+          </div>
+          <div class="mesa">
+            <div id="detras" aria-hidden="true"></div>
+            <div id="carta">
+              <img id="img" alt="" crossorigin="anonymous" /><span class="sello" id="sSi"
+                >Se queda</span
+              ><span class="sello" id="sNo">Fuera</span>
+              <h2 id="tit"></h2>
+              <p id="art"></p>
+            </div>
+          </div>
+          <div id="barra" title="Saltar a otra parte"><i></i></div>
+          <div id="tiempo"><span id="tA">0:00</span><span id="tB">0:00</span></div>
+          <label class="vol solo-pc"
+            ><svg aria-hidden="true"><use href="#i-vol" /></svg
+            ><input type="range" id="vol" min="0" max="100" step="1" aria-label="Volumen"
+          /></label>
+          <div class="acc">
+            <div>
+              <button class="r big" id="bNo" aria-label="Fuera">
+                <svg><use href="#i-x" /></svg></button
+              >Fuera
+            </div>
+            <div>
+              <button class="r ch" id="bDes" aria-label="Deshacer">
+                <svg><use href="#i-des" /></svg></button
+              >Deshacer
+            </div>
+            <div>
+              <button class="r ch" id="bPau" aria-label="Pausa">
+                <svg id="icP" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="5" width="4" height="14" rx="1" />
+                  <rect x="14" y="5" width="4" height="14" rx="1" /></svg
+                ><svg id="icR" viewBox="0 0 24 24" fill="currentColor" hidden>
+                  <path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z" />
+                </svg></button
+              ><span id="pauT">Pausa</span>
+            </div>
+            <div>
+              <button class="r ch" id="bMov" aria-label="Mover a otra lista">
+                <svg><use href="#i-mov" /></svg></button
+              >Mover
+            </div>
+            <div>
+              <button class="r big" id="bSi" aria-label="Se queda">
+                <svg><use href="#i-ok" /></svg></button
+              >Se queda
+            </div>
+          </div>
+          <div id="chips"></div>
+          <p id="msg" role="status"></p>
+          <p class="tec">
+            <span class="k"
+              >Flechas ← →, espacio para pausar, Z para deshacer, M para mover, 1 a 9 para agregar a
+              una playlist, P para ver todas, F para el modo enfoque. </span
+            ><a id="abrir" target="_blank" rel="noopener">Abrir en Spotify</a>
+          </p>
+        </section>
+        <section id="vFin" hidden>
+          <h1 class="tt" id="finT"></h1>
+          <p id="finP"></p>
+          <div class="bot">
+            <button class="p" id="bListo">Elegir otra lista</button
+            ><button id="bFinDes">Deshacer la última</button>
+          </div>
+        </section>
+      </main>
+      <aside id="der" aria-label="Destinos y siguientes">
+        <h3>Agregar a</h3>
         <input
           type="search"
-          id="busF"
+          id="busD"
           placeholder="Buscar playlist"
-          aria-label="Buscar playlist"
-          hidden
+          aria-label="Buscar playlist de destino"
         />
-        <ul id="fuentes"></ul>
-        <div class="barraPie">
-          <button class="link" id="bAj">
-            <svg><use href="#i-aj" /></svg>Ajustes</button
-          ><a class="link" id="bPap" target="_blank" rel="noopener" hidden
-            ><svg><use href="#i-pap" /></svg>Papelera</a
-          ><button class="link" id="bGuia">
-            <svg><use href="#i-guia" /></svg>Cómo funciona
-          </button>
-        </div>
-      </section>
-      <section id="vSwipe" hidden>
-        <div id="sinDev" role="status" hidden>
-          <p>No encuentro Spotify en tu celular. Ábrelo, dale play a cualquier canción y vuelve.</p>
-          <a class="enl" href="https://open.spotify.com/" target="_blank" rel="noopener"
-            >Abrir Spotify</a
-          >
-          <button id="bRei">Ya volví</button>
-        </div>
-        <div class="mesa">
-          <div id="detras" aria-hidden="true"></div>
-          <div id="carta">
-            <img id="img" alt="" crossorigin="anonymous" /><span class="sello" id="sSi"
-              >Se queda</span
-            ><span class="sello" id="sNo">Fuera</span>
-            <h2 id="tit"></h2>
-            <p id="art"></p>
-          </div>
-        </div>
-        <div id="barra" title="Saltar a otra parte"><i></i></div>
-        <div id="tiempo"><span id="tA">0:00</span><span id="tB">0:00</span></div>
-        <div class="acc">
-          <div>
-            <button class="r big" id="bNo" aria-label="Fuera">
-              <svg><use href="#i-x" /></svg></button
-            >Fuera
-          </div>
-          <div>
-            <button class="r ch" id="bDes" aria-label="Deshacer">
-              <svg><use href="#i-des" /></svg></button
-            >Deshacer
-          </div>
-          <div>
-            <button class="r ch" id="bPau" aria-label="Pausa">
-              <svg id="icP" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="6" y="5" width="4" height="14" rx="1" />
-                <rect x="14" y="5" width="4" height="14" rx="1" /></svg
-              ><svg id="icR" viewBox="0 0 24 24" fill="currentColor" hidden>
-                <path d="M8 5.5v13a1 1 0 001.5.9l10.4-6.5a1 1 0 000-1.8L9.5 4.6A1 1 0 008 5.5z" />
-              </svg></button
-            ><span id="pauT">Pausa</span>
-          </div>
-          <div>
-            <button class="r ch" id="bMov" aria-label="Mover a otra lista">
-              <svg><use href="#i-mov" /></svg></button
-            >Mover
-          </div>
-          <div>
-            <button class="r big" id="bSi" aria-label="Se queda">
-              <svg><use href="#i-ok" /></svg></button
-            >Se queda
-          </div>
-        </div>
-        <div id="chips"></div>
-        <p id="msg" role="status"></p>
-        <p class="tec">
-          <span class="k"
-            >Flechas ← →, espacio para pausar, Z para deshacer, M para mover, 1 a 9 para agregar a
-            una playlist, P para ver todas. </span
-          ><a id="abrir" target="_blank" rel="noopener">Abrir en Spotify</a>
+        <ul id="desL"></ul>
+        <p class="pista">
+          Clic para agregar, <svg><use href="#i-mov" /></svg> para mover. Teclas 1 a 9.
         </p>
-      </section>
-      <section id="vFin" hidden>
-        <h1 class="tt" id="finT"></h1>
-        <p id="finP"></p>
-        <div class="bot">
-          <button class="p" id="bListo">Elegir otra lista</button
-          ><button id="bFinDes">Deshacer la última</button>
-        </div>
-      </section>
-    </main>
+        <h3>Siguen</h3>
+        <ul id="sigL"></ul>
+        <h3>Esta sesión</h3>
+        <p id="sesP"></p>
+      </aside>
+    </div>
     <dialog id="dlg" aria-labelledby="dlgT">
       <h2 id="dlgT">Agregar a playlist</h2>
       <p class="sub" id="dlgS"></p>
