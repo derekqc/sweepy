@@ -190,7 +190,7 @@ async function api(m, ruta, body) {
     if (!r.ok) {
       const e = Error(
         r.status === 403
-          ? 'Spotify no le da acceso a esta cuenta. Pídele al dueño de Sweepy que te agregue.'
+          ? 'Spotify no dejó hacer este cambio (403): puede ser una playlist que no es tuya, o tu cuenta no está agregada en la app.'
           : `Spotify respondió ${r.status}: ${j?.error?.message || t.slice(0, 120)}`,
       );
       e.st = r.status;
@@ -318,6 +318,11 @@ async function demo(m, ruta, body) {
   if (m !== 'GET' && window.demoCaida) throw Error('Sin conexión (simulada)');
   if (ruta === '/me') return { id: 'yo', display_name: 'Derek' };
   if (ruta === '/me/player/devices') return { devices: window.demoDev || [] };
+  if (m === 'DELETE' && window.demoFallo) {
+    const e = Error('Spotify respondió 403: prueba');
+    e.st = 403;
+    throw e;
+  }
   if (ruta.startsWith('/me/player/play') && window.demo404) {
     window.demo404 = false;
     const e = Error('x');
@@ -411,6 +416,7 @@ function estado() {
   clearTimeout(tEst);
   e.className = err ? 'err' : ops.length ? 'ocup' : '';
   $('estT').textContent = err ? 'Sin guardar, reintento' : ops.length ? 'Guardando…' : 'Guardado';
+  e.title = err || '';
   if (!listo) return (e.hidden = true);
   if (ocupado) {
     e.hidden = false;
@@ -442,6 +448,15 @@ async function procesar() {
       estado();
     }
   } catch (e) {
+    // Un error que no se arregla reintentando (permiso, dato rechazado) no debe trabar la cola:
+    // se avisa, se descarta ese cambio y se sigue con los demás.
+    if (e.st >= 400 && e.st < 500 && ![401, 408, 429].includes(e.st)) {
+      const o = ops.shift();
+      ls.set('ops', ops);
+      avisar(`No se pudo guardar un cambio${o?.n ? ' en ' + o.n : ''}. ${e.message}`);
+      setTimeout(procesar, 0);
+      return;
+    }
     err = e.message;
     clearTimeout(tRe);
     tRe = setTimeout(procesar, 10000);
@@ -483,10 +498,23 @@ async function darLike(u) {
     await api('PUT', '/me/tracks?ids=' + u.split(':')[2]);
   }
 }
-const quitarDe = (s, u) =>
-  s === 'likes'
-    ? api('DELETE', '/me/library?uris=' + encodeURIComponent(u))
-    : api('DELETE', `/playlists/${s}/items`, { items: [{ uri: u }] });
+// Spotify cambió estas rutas en 2026: se prueba la nueva y, si no la acepta, la anterior.
+const otraForma = (e) => [400, 404, 405].includes(e.st);
+async function quitarDe(s, u) {
+  if (s === 'likes')
+    try {
+      return await api('DELETE', '/me/library?uris=' + encodeURIComponent(u));
+    } catch (e) {
+      if (!otraForma(e)) throw e;
+      return api('DELETE', '/me/tracks?ids=' + u.split(':')[2]);
+    }
+  try {
+    return await api('DELETE', `/playlists/${s}/items`, { items: [{ uri: u }] });
+  } catch (e) {
+    if (!otraForma(e)) throw e;
+    return api('DELETE', `/playlists/${s}/tracks`, { tracks: [{ uri: u }] });
+  }
+}
 const devolver = (o) =>
   o.s === 'likes'
     ? darLike(o.u)
@@ -530,6 +558,8 @@ async function ejecutar(o) {
   }
 }
 addEventListener('online', procesar);
+// Tocar el aviso de "Sin guardar" muestra el motivo.
+$('est').onclick = () => err && avisar('No se pudo guardar: ' + err + ' Sweepy reintenta solo.');
 
 // ---- listas ----
 async function iniciar() {
