@@ -48,7 +48,20 @@ async function usuario(req) {
   return id;
 }
 
+// El navegador no puede leer el encabezado Retry-After de Spotify; el servidor sí.
+// Se usa solo cuando Spotify ya frenó a la persona, para decirle cuánto falta de verdad.
+async function espera(req) {
+  const a = req.headers.get('authorization') || '';
+  if (!a.startsWith('Bearer ') || a.length > 2010) return resp({ error: 'Falta el permiso.' }, 401);
+  const r = await fetch('https://api.spotify.com/v1/me', { headers: { Authorization: a } });
+  const ra = +(r.headers.get('retry-after') || 0);
+  let razon = null;
+  if (r.status === 429) razon = (await r.json().catch(() => null))?.error?.reason ?? null;
+  return resp({ st: r.status, ra: Number.isFinite(ra) ? ra : 0, razon });
+}
+
 async function manejar(req) {
+  if (req.method === 'GET' && new URL(req.url).searchParams.has('espera')) return espera(req);
   if (!RURL || !RTOK) return resp({ error: 'Falta conectar la base de datos.' }, 503);
   let uid;
   try {

@@ -75,8 +75,9 @@ const avisar = (m) => {
   $('aviso').textContent = m || '';
   $('aviso').hidden = !m;
 };
-const cargando = (t) => {
+const cargando = (t, error = false) => {
   $('cargaT').textContent = t;
+  document.querySelector('.rueda').hidden = error;
   ver('vCarga');
 };
 const norm = (s) =>
@@ -164,6 +165,8 @@ async function token() {
 // Cuando Spotify frena (429), TODOS los pedidos esperan juntos hasta que pase el freno,
 // en vez de seguir insistiendo cada uno por su lado (eso alarga el castigo).
 let freno = +(localStorage.getItem(P + 'cuota') || 0);
+const cuanto = (seg) =>
+  seg >= 5400 ? `unas ${Math.round(seg / 3600)} h` : `unos ${Math.max(1, Math.ceil(seg / 60))} min`;
 const frenado = () => Date.now() < freno;
 async function api(m, ruta, body) {
   if (DEMO) return demo(m, ruta, body);
@@ -172,7 +175,7 @@ async function api(m, ruta, body) {
       const w = freno - Date.now();
       if (w > 90000)
         throw Error(
-          `Spotify tiene frenada a Sweepy por exceso de pedidos. Vuelve a intentar en ${Math.ceil(w / 60000)} min; antes de eso Sweepy no le pide nada.`,
+          `Spotify tiene frenada a Sweepy por exceso de pedidos. Vuelve a intentar en ${cuanto(w / 1000)}; antes de eso Sweepy no le pide nada.`,
         );
       await new Promise((f) => setTimeout(f, w));
     }
@@ -192,15 +195,24 @@ async function api(m, ruta, body) {
       freno = Math.max(freno, Date.now() + s * 1000);
       const txt = await r.text().catch(() => '');
       if (/quota/i.test(txt)) {
-        // Cuota agotada: reintentar no sirve y solo alarga el castigo. Se frena todo 30 min.
-        freno = Math.max(freno, Date.now() + Math.max(ra, 1800) * 1000);
+        // Cuota agotada: reintentar no sirve y solo alarga el castigo. El servidor lee cuánto falta.
+        let rs = ra;
+        if (!rs)
+          try {
+            const e = await (
+              await fetch('/api/avance?espera', { headers: { Authorization: 'Bearer ' + tok.a } })
+            ).json();
+            if (e.st === 429) rs = e.ra;
+            else if (e.st === 200) rs = 60;
+          } catch {}
+        freno = Date.now() + Math.max(rs || 1800, 60) * 1000;
         localStorage.setItem(P + 'cuota', String(freno));
         throw Error(
           'Spotify agotó la cuota de pedidos de Sweepy (la comparten todos sus usuarios). ' +
-            (ra
-              ? `Se renueva en unas ${ra >= 3600 ? Math.ceil(ra / 3600) + ' h' : Math.ceil(ra / 60) + ' min'}.`
-              : 'Spotify no dice cuándo se renueva; suele ser en unas horas, a lo mucho un día.') +
-            ' Cierra Sweepy y vuelve más tarde.',
+            (rs
+              ? `Spotify dice que se renueva en ${cuanto(rs)}.`
+              : 'Spotify no dijo cuándo se renueva.') +
+            ' Hasta entonces Sweepy no le pide nada; cierra la app y vuelve después.',
         );
       }
       continue;
@@ -2009,7 +2021,7 @@ $('bNue').onclick = async () => {
     else ver('vLogin');
   } catch (e) {
     if (!tok && !DEMO) ver('vLogin');
-    else cargando('No pude cargar. El motivo está en el aviso de arriba.');
+    else cargando('No pude cargar. El motivo está en el aviso de arriba.', true);
     avisar(e.message);
   }
 })();
