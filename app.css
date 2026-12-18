@@ -1284,3 +1284,7 @@ dialog .sub {
   width: 14px;
   height: 14px;
 }
+.enl2 {
+  color: var(--si);
+  text-underline-offset: 2px;
+}
