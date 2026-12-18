@@ -599,35 +599,93 @@ details input {
   border: 2px solid var(--si);
   color: #05210f;
 }
+#chipsT {
+  align-self: flex-start;
+  margin: 14px 0 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--s);
+}
 #chips {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: minmax(150px, 46%);
   gap: 8px;
   overflow-x: auto;
   width: 100%;
-  padding: 12px 0 6px;
+  padding-bottom: 4px;
   scrollbar-width: none;
+  scroll-snap-type: x proximity;
 }
 #chips::-webkit-scrollbar {
   display: none;
 }
 #chips button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 10px 6px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--c) 85%, transparent);
+  scroll-snap-align: start;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+#chips .ci {
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+  object-fit: cover;
   flex: none;
-  padding: 10px 14px;
-  font-size: 15px;
-  max-width: 240px;
+  background: var(--c2);
+}
+#chips .cn {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-radius: 999px;
+}
+#chips .cm {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--c2);
+  color: var(--s);
+}
+#chips .cm svg,
+#chips .otra svg {
+  width: 14px;
+  height: 14px;
 }
 #chips kbd {
   font: inherit;
   color: var(--s);
-  margin-right: 6px;
 }
 #chips button.en {
-  border-color: var(--si);
-  color: var(--si);
+  border-color: color-mix(in oklab, var(--si) 60%, transparent);
+  background: color-mix(in oklab, var(--si) 14%, var(--c));
+}
+#chips button.en .cm {
+  background: var(--si);
+  color: #05210f;
+}
+#chips .otra {
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+  color: var(--s);
+  background: none;
+  border-style: dashed;
 }
 #msg {
   min-height: 21px;
@@ -886,6 +944,7 @@ dialog .sub {
   background: var(--c2);
   box-shadow: inset 3px 0 0 var(--si);
 }
+.pc #chipsT,
 .pc #chips {
   display: none;
 }
@@ -1164,4 +1223,64 @@ dialog .sub {
 }
 #spAv {
   margin-top: 12px;
+}
+
+/* celular vertical: la portada se ajusta al alto para que todo quepa sin desplazar */
+@media (orientation: portrait) {
+  .movil .mesa {
+    width: min(
+      100%,
+      420px,
+      max(200px, calc(100dvh - 560px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))
+    );
+  }
+  .movil #tit {
+    margin-top: 12px;
+    font-size: 20px;
+  }
+  .movil .acc {
+    margin-top: 6px;
+  }
+  .movil .tec {
+    margin-top: 4px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .swipe #chipsT {
+    margin-top: 8px;
+  }
+  .swipe #chips {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    overflow: auto;
+    max-height: 132px;
+  }
+}
+#est {
+  transition: opacity 0.3s;
+}
+#est.fuera {
+  opacity: 0;
+}
+#chips button {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.enlaces {
+  display: inline-flex;
+  gap: 18px;
+  align-items: center;
+}
+.enlaces .link {
+  font-size: 13px;
+  padding: 0;
+  color: var(--t);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.enlaces .link svg {
+  width: 14px;
+  height: 14px;
 }

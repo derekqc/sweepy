@@ -403,11 +403,24 @@ async function demo(m, ruta, body) {
 }
 
 // ---- guardado en Spotify: cola de operaciones que sobrevive a cerrar la página ----
+// El aviso de guardado solo se ve mientras guarda o si falla; "Guardado" se va a los 2 s.
+let tEst = null;
 function estado() {
-  const e = $('est');
-  e.hidden = !listo;
+  const e = $('est'),
+    ocupado = err || ops.length;
+  clearTimeout(tEst);
   e.className = err ? 'err' : ops.length ? 'ocup' : '';
   $('estT').textContent = err ? 'Sin guardar, reintento' : ops.length ? 'Guardando…' : 'Guardado';
+  if (!listo) return (e.hidden = true);
+  if (ocupado) {
+    e.hidden = false;
+    e.classList.remove('fuera');
+  } else if (!e.hidden) {
+    tEst = setTimeout(() => {
+      e.classList.add('fuera');
+      tEst = setTimeout(() => (e.hidden = true), 300);
+    }, 2000);
+  }
 }
 function encolar(o) {
   ops.push(o);
@@ -1270,7 +1283,36 @@ function deshacer() {
 $('bSi').onclick = () => decidir('si');
 $('bNo').onclick = () => decidir('no');
 $('bDes').onclick = deshacer;
-$('bMov').onclick = () => abrirDlg('mover');
+// Después: la canción va al final de la cola sin decidir nada; vuelve a salir más tarde.
+function despues() {
+  if (!act || ocupado || !cola.length) {
+    if (act && !cola.length) $('msg').textContent = 'Es la última: decide ahora.';
+    return;
+  }
+  ocupado = true;
+  const C = $('carta');
+  cola.push(act);
+  C.style.transform = 'translateY(30%) scale(.85)';
+  C.style.opacity = 0;
+  setTimeout(() => {
+    ocupado = false;
+    sig();
+  }, 230);
+}
+$('bDep').onclick = despues;
+// Compartir: en el celular abre el menú del teléfono; en la computadora copia el link.
+$('bCom').onclick = async () => {
+  if (!act) return;
+  const url = 'https://open.spotify.com/track/' + act.id,
+    title = `${act.name} · ${act.artists.map((a) => a.name).join(', ')}`;
+  try {
+    if (MOVIL && navigator.share) return await navigator.share({ title, url });
+    await navigator.clipboard.writeText(url);
+    $('msg').textContent = 'Link de la canción copiado.';
+  } catch (e) {
+    if (e.name !== 'AbortError') $('msg').textContent = 'No pude compartir. ' + url;
+  }
+};
 addEventListener('keydown', (e) => {
   if (
     $('vSwipe').hidden ||
@@ -1299,7 +1341,10 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') decidir('no');
   else if (e.key === 'ArrowRight') decidir('si');
   else if (k === 'z') deshacer();
-  else if (e.key === ' ') {
+  else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    despues();
+  } else if (e.key === ' ') {
     e.preventDefault();
     pausa();
   }
@@ -1376,28 +1421,54 @@ const esta = (p, t) => cont[p.id] && (cont[p.id].u.has(t.uri) || cont[p.id].k.ha
 function pintarChips() {
   const c = $('chips');
   c.replaceChildren();
-  const bt = (t, f) => {
-    const b = document.createElement('button');
-    b.textContent = t;
-    b.onclick = f;
-    c.append(b);
-    return b;
-  };
   fijas().forEach((p, i) => {
-    const b = bt('', () => {
-        alternar(p);
-        b.blur();
-      }),
-      k = document.createElement('kbd');
+    const b = document.createElement('button'),
+      k = document.createElement('kbd'),
+      im = document.createElement(p.img ? 'img' : 'span'),
+      n = document.createElement('span'),
+      si = act && esta(p, act);
     k.textContent = i + 1;
-    const si = act && esta(p, act);
-    b.append(k, (si ? '✓ ' : '+ ') + p.n);
-    b.title = p.n;
+    im.className = 'ci';
+    if (p.img) {
+      im.src = p.img;
+      im.alt = '';
+    }
+    n.className = 'cn';
+    n.textContent = p.n;
+    const m = document.createElement('i');
+    m.className = 'cm';
+    m.innerHTML = si ? '<svg><use href="#i-ok"/></svg>' : '<svg><use href="#i-mas"/></svg>';
+    b.append(k, im, n, m);
+    b.title = (si ? 'Quitar de ' : 'Agregar a ') + p.n + '. Mantén presionado para mover.';
     b.classList.toggle('en', !!si);
     b.setAttribute('aria-pressed', !!si);
     b.disabled = !!act && enCurso.has(p.id + act.uri);
+    // Tocar agrega; mantener presionado medio segundo mueve la canción a esa playlist.
+    let tm = null,
+      largo = false;
+    b.onpointerdown = () => {
+      largo = false;
+      tm = setTimeout(() => {
+        largo = true;
+        navigator.vibrate?.(20);
+        mover(p);
+      }, 550);
+    };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(tm);
+    b.oncontextmenu = (e) => e.preventDefault();
+    b.onclick = () => {
+      if (largo) return;
+      alternar(p);
+      b.blur();
+    };
+    c.append(b);
   });
-  bt('Otra playlist…', () => abrirDlg('agregar'));
+  const o = document.createElement('button');
+  o.className = 'otra';
+  o.innerHTML = '<svg><use href="#i-mas"/></svg>';
+  o.append('Otra playlist');
+  o.onclick = () => abrirDlg('agregar');
+  c.append(o);
   pintarDer();
 }
 function pintarDer() {
