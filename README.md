@@ -11,7 +11,9 @@ Limpia tus likes y tus playlists de Spotify una canción a la vez. Suena un peda
 ## Qué hace
 
 - Revisa tus likes o cualquiera de tus playlists, canción por canción.
-- **Se queda**, **Fuera**, **Mover** a otra lista o **copiar** a otra lista, con **Deshacer**.
+- **Se queda**, **Fuera** o **Después** (la deja para el final sin decidir), con **Deshacer**.
+- **Agregar a** otras playlists con un toque, o **mover** la canción manteniendo presionado.
+- En la computadora, tres columnas: tus listas, la canción y los destinos, con volumen y modo enfoque (tecla F).
 - Lo que sacas se guarda primero en una playlist «Sweepy · Papelera», por si te arrepientes.
 - Recuerda qué canciones ya revisaste en cada lista, así que puedes cerrar y seguir después, en cualquier equipo.
 - En la computadora la música suena en la página (Web Playback SDK). En el celular, Sweepy controla la app de Spotify (Spotify Connect).
