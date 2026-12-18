@@ -161,9 +161,21 @@ async function token() {
 }
 
 // ---- API (simulada en ?demo) ----
+// Cuando Spotify frena (429), TODOS los pedidos esperan juntos hasta que pase el freno,
+// en vez de seguir insistiendo cada uno por su lado (eso alarga el castigo).
+let freno = 0;
+const frenado = () => Date.now() < freno;
 async function api(m, ruta, body) {
   if (DEMO) return demo(m, ruta, body);
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 4; i++) {
+    if (frenado()) {
+      const w = freno - Date.now();
+      if (w > 90000)
+        throw Error(
+          `Spotify frenó a Sweepy por muchos pedidos. Prueba en ${Math.ceil(w / 60000)} min.`,
+        );
+      await new Promise((f) => setTimeout(f, w));
+    }
     const r = await fetch(ruta.startsWith('http') ? ruta : 'https://api.spotify.com/v1' + ruta, {
       method: m,
       headers: {
@@ -173,9 +185,8 @@ async function api(m, ruta, body) {
       body: body ? JSON.stringify(body) : undefined,
     });
     if (r.status === 429) {
-      const s = +(r.headers.get('Retry-After') || 5);
-      if (s > 60) throw Error(`Spotify pide esperar ${Math.ceil(s / 60)} min.`);
-      await new Promise((f) => setTimeout(f, s * 1000));
+      const s = Math.max(5, +(r.headers.get('Retry-After') || 0) || 10 * 2 ** i);
+      freno = Math.max(freno, Date.now() + s * 1000);
       continue;
     }
     if (r.status === 401 && i < 2) {
@@ -198,7 +209,9 @@ async function api(m, ruta, body) {
     }
     return j;
   }
-  throw Error('Spotify está limitando las peticiones. Espera un minuto.');
+  throw Error(
+    'Spotify frenó a Sweepy por muchos pedidos seguidos. Espera unos minutos y recarga; no hace falta hacer nada más.',
+  );
 }
 function guardarFij(f) {
   ls.set('fij', f);
@@ -352,6 +365,7 @@ async function demo(m, ruta, body) {
         owner: { id: p.owner },
         images: [],
         items: { total: p.u.length },
+        snapshot_id: p.u.length + ':' + p.u.join('').length,
       })),
       next: null,
     };
@@ -428,12 +442,41 @@ function estado() {
     }, 2000);
   }
 }
+// Los cambios esperan 1,5 s antes de mandarse: si decides varias seguidas van juntas en un pedido,
+// y si deshaces antes, ni siquiera llegan a Spotify.
+let tLote = null;
+const enVuelo = new Set();
 function encolar(o) {
   ops.push(o);
   ls.set('ops', ops);
   estado();
-  procesar();
+  clearTimeout(tLote);
+  tLote = setTimeout(procesar, 1500);
   return o;
+}
+function tomarLote() {
+  const o = ops[0];
+  if (o.k !== 'si' && o.k !== 'no') return [o];
+  const max = o.k === 'no' && o.s === 'likes' ? 40 : 100,
+    l = [];
+  for (const x of ops) {
+    if (l.length >= max || x.k !== o.k || x.s !== o.s || (x.bk !== false) !== (o.bk !== false))
+      break;
+    l.push(x);
+  }
+  return l;
+}
+async function ejecutarLote(l) {
+  if (l.length === 1) return ejecutar(l[0]);
+  const o = l[0],
+    us = l.map((x) => x.u);
+  if (o.k === 'si') {
+    const r = await av('POST', { s: o.s, add: us });
+    revs[o.s] = { c: r.c };
+    return;
+  }
+  if (o.bk !== false) await agregarA((await papelera()).id, us);
+  await quitarDe(o.s, us);
 }
 async function procesar() {
   if (corriendo || !listo || !ops.length) return estado();
@@ -442,8 +485,14 @@ async function procesar() {
   estado();
   try {
     while (ops.length) {
-      await ejecutar(ops[0]);
-      ops.shift();
+      const l = tomarLote();
+      l.forEach((x) => enVuelo.add(x));
+      try {
+        await ejecutarLote(l);
+      } finally {
+        l.forEach((x) => enVuelo.delete(x));
+      }
+      ops = ops.filter((x) => !l.includes(x));
       ls.set('ops', ops);
       estado();
     }
@@ -451,7 +500,9 @@ async function procesar() {
     // Un error que no se arregla reintentando (permiso, dato rechazado) no debe trabar la cola:
     // se avisa, se descarta ese cambio y se sigue con los demás.
     if (e.st >= 400 && e.st < 500 && ![401, 408, 429].includes(e.st)) {
-      const o = ops.shift();
+      const l = tomarLote(),
+        o = l[0];
+      ops = ops.filter((x) => !l.includes(x));
       ls.set('ops', ops);
       avisar(`No se pudo guardar un cambio${o?.n ? ' en ' + o.n : ''}. ${e.message}`);
       setTimeout(procesar, 0);
@@ -467,6 +518,8 @@ async function procesar() {
 }
 async function itemsDe(id) {
   if (sets[id]) return sets[id];
+  const c = cacheLeer(id, pls.find((p) => p.id === id)?.snap || pap?.snap);
+  if (c && id !== pap?.id) return (sets[id] = new Set(c.filter(Boolean).map((t) => t.uri)));
   const s = new Set();
   let url = `/playlists/${id}/items?limit=100&fields=${encodeURIComponent('next,items(item(uri))')}`;
   while (url) {
@@ -484,6 +537,88 @@ async function crearPl(name, description) {
   sets[r.id] = new Set();
   return { id: r.id, n: name, c: 0 };
 }
+// ---- caché de canciones ----
+// Una lista solo se vuelve a descargar si cambió: Spotify le da una versión (snapshot_id) a cada
+// playlist, y para los likes se usa total + la más reciente. Lo que Sweepy cambia se aplica al caché.
+const CK = 'cc:';
+let likesVer = '';
+const verLikes = (it) => `${it.length}|${it[0]?.uri || ''}`;
+const mini = (t) => {
+  if (!t?.uri) return null;
+  const im = t.album?.images || [];
+  return {
+    uri: t.uri,
+    id: t.id,
+    name: t.name,
+    duration_ms: t.duration_ms,
+    artists: (t.artists || []).map((a) => ({ name: a.name })),
+    album: {
+      images: [...new Set([im[0]?.url, im.at(-1)?.url].filter(Boolean))].map((url) => ({ url })),
+    },
+    added: t.added,
+  };
+};
+function cacheLeer(id, v) {
+  const c = v && ls.get(CK + id, null);
+  return c && c.v === v ? c.it : null;
+}
+function cacheGuardar(id, v, it) {
+  if (!v) return;
+  const txt = JSON.stringify({ v, it: it.map(mini) });
+  try {
+    localStorage.setItem(P + CK + id, txt);
+  } catch {
+    // Sin espacio en el navegador: se borran las otras listas guardadas y se intenta otra vez.
+    for (const k of Object.keys(localStorage)) if (k.startsWith(P + CK)) localStorage.removeItem(k);
+    try {
+      localStorage.setItem(P + CK + id, txt);
+    } catch {}
+  }
+}
+function cacheQuitar(id, us, v) {
+  const c = ls.get(CK + id, null);
+  if (!c) return;
+  const x = new Set(us);
+  c.it = c.it.filter((t) => t && !x.has(t.uri));
+  c.v = id === 'likes' ? verLikes(c.it) : v;
+  if (id === 'likes') likesVer = c.v;
+  if (!c.v) return ls.del(CK + id);
+  ls.set(CK + id, c);
+  const pl = pls.find((p) => p.id === id);
+  if (pl && v) pl.snap = v;
+}
+const cacheBorrar = (id) => ls.del(CK + id);
+async function bajarLista(p) {
+  const v = p.id === 'likes' ? likesVer : p.snap,
+    c = cacheLeer(p.id, v);
+  if (c) return c;
+  const it = [];
+  if (p.id === 'likes') {
+    let url = '/me/tracks?limit=50';
+    while (url) {
+      const r = await api('GET', url);
+      for (const i of r.items || []) if (i.track) it.push({ ...i.track, added: i.added_at });
+      $('cargaT').textContent = `Cargando ${p.n}… ${it.length} de ${r.total}`;
+      url = r.next;
+    }
+    likesVer = verLikes(it);
+    cacheGuardar('likes', likesVer, it);
+  } else {
+    let url = `/playlists/${p.id}/items?limit=100&fields=${encodeURIComponent('next,total,items(added_at,item(uri,id,name,duration_ms,artists(name),album(images)))')}`;
+    while (url) {
+      const r = await api('GET', url);
+      for (const i of r.items || []) {
+        const t = i.item || i.track;
+        it.push(t ? { ...t, added: i.added_at } : null);
+      }
+      $('cargaT').textContent = `Cargando ${p.n}… ${it.length} de ${r.total ?? it.length}`;
+      url = r.next;
+    }
+    cacheGuardar(p.id, v, it);
+  }
+  return it;
+}
+
 async function papelera() {
   pap ??= await crearPl(N_PAP, D_PAP);
   $('bPap').hidden = false;
@@ -491,6 +626,7 @@ async function papelera() {
   return pap;
 }
 async function darLike(u) {
+  cacheBorrar('likes');
   try {
     await api('PUT', '/me/library?uris=' + encodeURIComponent(u));
   } catch (e) {
@@ -500,41 +636,53 @@ async function darLike(u) {
 }
 // Spotify cambió estas rutas en 2026: se prueba la nueva y, si no la acepta, la anterior.
 const otraForma = (e) => [400, 404, 405].includes(e.st);
+// Acepta una canción o varias: varias van en un solo pedido.
 async function quitarDe(s, u) {
-  if (s === 'likes')
-    try {
-      return await api('DELETE', '/me/library?uris=' + encodeURIComponent(u));
-    } catch (e) {
-      if (!otraForma(e)) throw e;
-      return api('DELETE', '/me/tracks?ids=' + u.split(':')[2]);
+  const us = [].concat(u);
+  if (s === 'likes') {
+    for (let i = 0; i < us.length; i += 40) {
+      const g = us.slice(i, i + 40);
+      try {
+        await api('DELETE', '/me/library?uris=' + encodeURIComponent(g.join(',')));
+      } catch (e) {
+        if (!otraForma(e)) throw e;
+        await api('DELETE', '/me/tracks?ids=' + g.map((x) => x.split(':')[2]).join(','));
+      }
     }
+    return cacheQuitar('likes', us);
+  }
+  let r;
   try {
-    return await api('DELETE', `/playlists/${s}/items`, { items: [{ uri: u }] });
+    r = await api('DELETE', `/playlists/${s}/items`, { items: us.map((uri) => ({ uri })) });
   } catch (e) {
     if (!otraForma(e)) throw e;
-    return api('DELETE', `/playlists/${s}/tracks`, { tracks: [{ uri: u }] });
+    r = await api('DELETE', `/playlists/${s}/tracks`, { tracks: us.map((uri) => ({ uri })) });
   }
+  cacheQuitar(s, us, r?.snapshot_id);
 }
-const devolver = (o) =>
-  o.s === 'likes'
-    ? darLike(o.u)
-    : api('POST', `/playlists/${o.s}/items`, {
-        uris: [o.u],
-        ...(o.pos != null ? { position: o.pos } : {}),
-      });
+const devolver = (o) => {
+  if (o.s === 'likes') return darLike(o.u);
+  cacheBorrar(o.s);
+  return api('POST', `/playlists/${o.s}/items`, {
+    uris: [o.u],
+    ...(o.pos != null ? { position: o.pos } : {}),
+  });
+};
 async function agregarA(id, u) {
-  const S = await itemsDe(id);
-  if (!S.has(u)) {
-    await api('POST', `/playlists/${id}/items`, { uris: [u] });
-    S.add(u);
-    if (pap?.id === id) pap.c = (pap.c || 0) + 1;
-    const p = pls.find((x) => x.id === id);
-    if (p) p.c++;
-  }
+  const S = await itemsDe(id),
+    nuevas = [...new Set([].concat(u))].filter((x) => !S.has(x));
+  if (!nuevas.length) return;
+  await api('POST', `/playlists/${id}/items`, { uris: nuevas });
+  cacheBorrar(id);
+  nuevas.forEach((x) => S.add(x));
+  if (pap?.id === id) pap.c = (pap.c || 0) + nuevas.length;
+  const p = pls.find((x) => x.id === id);
+  if (p) p.c += nuevas.length;
 }
 async function sacarDe(id, u) {
-  await api('DELETE', `/playlists/${id}/items`, { items: [{ uri: u }] });
+  const r = await api('DELETE', `/playlists/${id}/items`, { items: [{ uri: u }] });
   sets[id]?.delete(u);
+  cacheQuitar(id, [u], r?.snapshot_id);
 }
 async function ejecutar(o) {
   if (o.k === 'si' || o.k === 'xsi') {
@@ -604,6 +752,7 @@ async function cargarListas() {
         id: x.id,
         n: x.name || 'Sin nombre',
         c: (x.items || x.tracks)?.total ?? 0,
+        snap: x.snapshot_id,
         img: x.images?.at(-1)?.url || x.images?.[0]?.url,
       };
     const m = d.match(/(?:Sweepy|Swipelist|Limpiar mis likes)[:,] avance de ([A-Za-z0-9]+)/);
@@ -612,7 +761,9 @@ async function cargarListas() {
     else if (mio && (VIEJAS.includes(x.name) || x.id === viejo)) viejas.push(o);
     else if (mio || x.collaborative) pls.push(o);
   }
-  likesTotal = (await api('GET', '/me/tracks?limit=1')).total ?? 0;
+  const lk = await api('GET', '/me/tracks?limit=1');
+  likesTotal = lk.total ?? 0;
+  likesVer = `${likesTotal}|${lk.items?.[0]?.track?.uri || ''}`;
   // Listas creadas por la versión anterior: se renombran y las papeleras viejas se juntan en una.
   try {
     const r = await av('GET');
@@ -870,27 +1021,7 @@ async function abrir(s) {
   src = s;
   ls.set('ult', s.id);
   cargando(`Cargando ${s.n}…`);
-  const it = [];
-  if (s.id === 'likes') {
-    let url = '/me/tracks?limit=50';
-    while (url) {
-      const p = await api('GET', url);
-      for (const i of p.items || []) it.push(i.track && { ...i.track, added: i.added_at });
-      $('cargaT').textContent = `Cargando ${s.n}… ${it.length} de ${p.total}`;
-      url = p.next;
-    }
-  } else {
-    let url = `/playlists/${s.id}/items?limit=100&fields=${encodeURIComponent('next,total,items(added_at,item(uri,id,name,duration_ms,artists(name),album(images)))')}`;
-    while (url) {
-      const p = await api('GET', url);
-      for (const i of p.items || []) {
-        const t = i.item || i.track;
-        it.push(t ? { ...t, added: i.added_at } : null);
-      }
-      $('cargaT').textContent = `Cargando ${s.n}… ${it.length} de ${p.total ?? it.length}`;
-      url = p.next;
-    }
-  }
+  const it = await bajarLista(s);
   orden = it.map((t) => t?.uri || null);
   const tr = [],
     vistos = new Set();
@@ -1066,9 +1197,10 @@ async function sonar() {
   }
 }
 const posEst = () => pos0 + (t0 ? Date.now() - t0 : 0);
-// En el celular se pregunta a Spotify cada 4 s qué está sonando, para que la barra y la pausa sean reales.
+// En el celular se pregunta a Spotify cada 15 s qué está sonando (solo mientras suena), para que la barra y la pausa sean reales sin gastar pedidos.
 setInterval(async () => {
-  if (!MOVIL || DEMO || !act || $('vSwipe').hidden || document.hidden || !dev) return;
+  if (!MOVIL || DEMO || !act || !t0 || $('vSwipe').hidden || document.hidden || !dev || frenado())
+    return;
   try {
     const st = await api('GET', '/me/player');
     if (!st || st.item?.uri !== act.uri) return;
@@ -1076,7 +1208,7 @@ setInterval(async () => {
     t0 = st.is_playing ? Date.now() : 0;
     if (!acabo) iconoPausa(!st.is_playing);
   } catch {}
-}, 4000);
+}, 15000);
 const limite = (d) => {
   const x = rapido() ? 15 : aj().dur;
   return x ? Math.min(d - 1500, ini0 + x * 1000) : d - 1500;
@@ -1171,9 +1303,9 @@ async function despierta() {
   } catch {}
 }
 // Al volver de Spotify, Spotify tarda un poco en aparecer como equipo: se busca varias veces.
-async function esperarDev(n = 4) {
-  for (let i = 0; i < n && !dev; i++) {
-    if (i) await new Promise((f) => setTimeout(f, 1200));
+async function esperarDev(n = 3) {
+  for (let i = 0; i < n && !dev && !frenado(); i++) {
+    if (i) await new Promise((f) => setTimeout(f, 2000));
     try {
       await buscarDev();
     } catch {}
@@ -1303,7 +1435,7 @@ function deshacer() {
   if (ocupado || !hist.length) return;
   const h = hist.pop(),
     i = ops.indexOf(h.o);
-  if (i > 0 || (i === 0 && !corriendo)) {
+  if (i >= 0 && !enVuelo.has(h.o)) {
     ops.splice(i, 1);
     ls.set('ops', ops);
     estado();
@@ -1690,18 +1822,11 @@ $('busD').oninput = pintarDer;
 async function leer(p) {
   if (cont[p.id]) return;
   const x = { u: new Set(), k: new Set() };
-  let url = `/playlists/${p.id}/items?limit=100&fields=${encodeURIComponent('next,items(item(uri,name,artists(name)))')}`;
-  while (url) {
-    const r = await api('GET', url);
-    for (const i of r.items || []) {
-      const t = i.item || i.track;
-      if (t?.uri) {
-        x.u.add(t.uri);
-        x.k.add(clave(t));
-      }
+  for (const t of await bajarLista(p))
+    if (t?.uri) {
+      x.u.add(t.uri);
+      x.k.add(clave(t));
     }
-    url = r.next;
-  }
   cont[p.id] = x;
 }
 async function alternar(p) {

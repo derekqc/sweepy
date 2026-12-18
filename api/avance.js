@@ -28,7 +28,7 @@ const resp = (d, status = 200) =>
   });
 
 // Quién llama: se pregunta a Spotify con su propio permiso. El resultado se recuerda
-// 10 minutos con el hash del permiso, nunca con el permiso en claro.
+// 50 minutos (casi lo que dura el permiso) con el hash del permiso, nunca con el permiso en claro.
 async function usuario(req) {
   const a = req.headers.get('authorization') || '';
   const t = a.startsWith('Bearer ') ? a.slice(7) : '';
@@ -44,7 +44,7 @@ async function usuario(req) {
   if (!r.ok) return null;
   const id = (await r.json())?.id;
   if (typeof id !== 'string' || !/^[^\s:]{1,128}$/.test(id)) return null;
-  await redis([['SET', 'tk:' + h, id, 'EX', '600']]);
+  await redis([['SET', 'tk:' + h, id, 'EX', '3000']]);
   return id;
 }
 
